@@ -51,10 +51,3 @@ crashlytics-build.properties
 .idea/
 .vscode/
 .gradle/
-
-# LLMUnity가 내려받는 네이티브 라이브러리 (수 GB)
-/My project/Assets/StreamingAssets/LlamaLib-*/
-/My project/Assets/StreamingAssets/LlamaLib-*.meta
-
-# 모델 파일
-*.gguf
