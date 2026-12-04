@@ -1,0 +1,403 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Text;
+using ChessRogue.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+// 판 화면을 누른 위치를 넘겨 준다 (마우스 · 터치 공용, 위에 있는 UI가 먼저 받는다)
+public class BoardInput : MonoBehaviour, IPointerClickHandler
+{
+    public event Action<Vector2> Clicked;
+
+    public void OnPointerClick(PointerEventData e) => Clicked?.Invoke(e.position);
+}
+
+// 탁자 2.5D 화면의 진입점. 상태가 바뀔 때마다 사본을 줄에 쌓고, 연출을 순서대로 재생한 뒤 판을 상태에 맞춘다.
+public class TableUI : MonoBehaviour
+{
+    private const float MoveTime = 0.28f;
+    private const float FlyTime = 0.45f;
+
+    private static readonly Color SelectedColor = new Color(0.98f, 0.82f, 0.25f);
+    private static readonly Color TargetColor = new Color(0.35f, 0.85f, 0.45f);
+    private static readonly Color ThreatColor = new Color(0.9f, 0.2f, 0.2f);
+    private static readonly Color LastMoveColor = new Color(0.4f, 0.6f, 1f);
+
+    private struct Frame
+    {
+        public GameState State;
+        public bool Reset;
+        public Move Move;
+    }
+
+    private readonly Queue<Frame> m_Queue = new Queue<Frame>();
+    private RunMgr m_Run;
+    private BattleMgr m_Battle;
+    private TableStage m_Stage;
+    private LowResPresenter m_Presenter;
+    private TableHud m_Hud;
+    private CardRewardView m_Cards;
+    private ResultView m_Result;
+    private CanvasScaler m_Scaler;
+    private Transform m_Rig;
+    private bool m_StagePending;
+    private GameState m_Shown;
+    private bool m_Animating;
+    private int m_Selected = -1;
+    private ulong m_LastHash;
+    private Move m_LastMove;
+
+    public static TableUI Create(RunMgr run, BattleMgr battle)
+    {
+        if (!FindAnyObjectByType<EventSystem>())
+        {
+            var es = new GameObject("EventSystem", typeof(EventSystem));
+            es.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
+        }
+
+        // 씬의 기본 조명 · 카메라는 탁자 화면에서 쓰지 않는다 (어두운 방)
+        foreach (Light l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+        {
+            if (l.type == LightType.Directional)
+                l.enabled = false;
+        }
+
+        if (Camera.main)
+        {
+            Camera.main.cullingMask = 0;
+            Camera.main.clearFlags = CameraClearFlags.SolidColor;
+            Camera.main.backgroundColor = Color.black;
+        }
+
+        var ui = new GameObject("TableUI").AddComponent<TableUI>();
+        ui.Build(run, battle);
+        return ui;
+    }
+
+    private void Build(RunMgr run, BattleMgr battle)
+    {
+        m_Run = run;
+        m_Battle = battle;
+        m_Stage = TableStage.Build(transform);
+
+        // 배치는 틀(rig)이, 흔들림은 카메라 로컬 위치가 맡는다
+        m_Rig = new GameObject("CameraRig").transform;
+        m_Rig.SetParent(transform, false);
+        var cam = new GameObject("TableCamera").AddComponent<Camera>();
+        cam.transform.SetParent(m_Rig, false);
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.02f, 0.02f, 0.03f);
+        cam.nearClipPlane = 0.1f;
+        cam.farClipPlane = 80f;
+
+        Canvas screen = MakeCanvas("TableScreen", 0, out _);
+        var raw = UiKit.Rect("View", screen.transform).gameObject.AddComponent<RawImage>();
+        UiKit.Stretch(raw.rectTransform);
+        raw.gameObject.AddComponent<BoardInput>().Clicked += OnBoardClicked;
+
+        m_Presenter = screen.gameObject.AddComponent<LowResPresenter>();
+
+        Canvas hud = MakeCanvas("TableHud", 10, out m_Scaler);
+        var hudRect = (RectTransform)hud.transform;
+        m_Hud = TableHud.Build(hudRect, m_Presenter);
+        m_Cards = CardRewardView.Build(hudRect, run);
+        m_Result = UiKit.Rect("Result", hudRect).gameObject.AddComponent<ResultView>();
+        m_Result.Build(run);
+        m_Result.Hide();
+
+        m_Presenter.Resized += OnResized;
+        m_Presenter.Init(cam, raw);
+
+        m_Run.StageChanged += OnStageChanged;
+        m_Battle.StateChanged += OnStateChanged;
+    }
+
+    private void OnDestroy()
+    {
+        if (m_Run)
+            m_Run.StageChanged -= OnStageChanged;
+        if (m_Battle)
+            m_Battle.StateChanged -= OnStateChanged;
+    }
+
+    private Canvas MakeCanvas(string name, int order, out CanvasScaler scaler)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(transform, false);
+        var canvas = go.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = order;
+        scaler = go.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+        go.AddComponent<GraphicRaycaster>();
+        return canvas;
+    }
+
+    private void OnResized()
+    {
+        bool portrait = TableLayout.IsPortrait(Screen.width, Screen.height);
+        TableLayout.Fit(m_Presenter.Cam, m_Rig, portrait, (float)Screen.width / Mathf.Max(1, Screen.height));
+        m_Scaler.referenceResolution = portrait ? new Vector2(1080f, 1920f) : new Vector2(1920f, 1080f);
+        m_Hud.Layout(portrait);
+    }
+
+    // ---- 상태 → 연출 줄 ----
+
+    private void OnStateChanged()
+    {
+        GameState s = m_Battle.Current;
+        if (s == null)
+            return;
+
+        if (!m_Battle.HasLastMove)
+        {
+            // 새 전투: 줄을 비우고 판을 바로 맞춘다
+            m_Queue.Clear();
+            m_Selected = -1;
+            m_Queue.Enqueue(new Frame { State = s.Clone(), Reset = true });
+            m_LastHash = s.Hash;
+            m_LastMove = default;
+        }
+        else if (s.Hash != m_LastHash || !m_Battle.LastMove.Equals(m_LastMove))
+        {
+            m_Queue.Enqueue(new Frame { State = s.Clone(), Move = m_Battle.LastMove });
+            m_LastHash = s.Hash;
+            m_LastMove = m_Battle.LastMove;
+        }
+
+        if (!m_Animating)
+            StartCoroutine(PlayQueue());
+        RefreshHud();
+    }
+
+    private IEnumerator PlayQueue()
+    {
+        m_Animating = true;
+        Paint();
+        while (m_Queue.Count > 0)
+        {
+            Frame f = m_Queue.Dequeue();
+            if (f.Reset || m_Shown == null)
+            {
+                m_Stage.SetOpponent(m_Battle.Definition);
+            }
+            else
+            {
+                yield return AnimateMove(m_Shown, f.State, f.Move);
+            }
+
+            m_Shown = f.State;
+            m_Stage.SyncAll(m_Shown);
+            m_Hud.SetBomb(m_Shown);
+        }
+
+        m_Animating = false;
+        Paint();
+        RefreshHud();
+        if (m_StagePending)
+            OnStageChanged();
+    }
+
+    private IEnumerator AnimateMove(GameState prev, GameState next, Move m)
+    {
+        int from = m.From.Index, to = m.To.Index;
+        Side mover = prev.ToMove;
+        int bombAfter = prev.FindBomb();
+
+        if ((m.Flags & MoveFlags.PushBomb) != 0)
+        {
+            int dest = (m.To.Y + Math.Sign(m.To.Y - m.From.Y)) * 8 + m.To.X + Math.Sign(m.To.X - m.From.X);
+            GameObject bomb = m_Stage.ObjectAt(to);
+            m_Stage.MoveObjectRecord(to, dest);
+            bombAfter = dest;
+            if (bomb)
+                yield return TableAnimator.Move(bomb.transform, TableStage.CellPos(to), TableStage.CellPos(dest), MoveTime, 0.15f);
+        }
+        else
+        {
+            ulong mask = m.CaptureMask;
+            for (int i = 0; mask != 0; i++, mask >>= 1)
+            {
+                if ((mask & 1) != 0)
+                    StartCoroutine(TableAnimator.FlyAway(m_Stage.DetachPiece(i), (TableStage.CellPos(i) - TableStage.CellPos(from)).normalized * 2f, FlyTime));
+            }
+
+            GameObject piece = m_Stage.PieceAt(from);
+            m_Stage.MovePieceRecord(from, to);
+            if ((m.Flags & MoveFlags.Castle) != 0)
+            {
+                int rank = m.From.Y * 8;
+                bool kingSide = m.To.X == 6;
+                int rookFrom = rank + (kingSide ? 7 : 0), rookTo = rank + (kingSide ? 5 : 3);
+                GameObject rook = m_Stage.PieceAt(rookFrom);
+                m_Stage.MovePieceRecord(rookFrom, rookTo);
+                if (rook)
+                    StartCoroutine(TableAnimator.Move(rook.transform, TableStage.CellPos(rookFrom), TableStage.CellPos(rookTo), MoveTime, 0.3f));
+            }
+
+            if (piece)
+                yield return TableAnimator.Move(piece.transform, TableStage.CellPos(from), TableStage.CellPos(to), MoveTime, 0.45f);
+        }
+
+        // 흑이 둔 뒤 터진 폭탄: 섬광 · 흔들림 · 3×3 말 날리기
+        if (mover == Side.Black && bombAfter >= 0 && prev.Objs[prev.FindBomb()].Timer <= 1 && next.Objs[bombAfter].Kind != ObjKind.Bomb)
+        {
+            Destroy(m_Stage.DetachObject(bombAfter));
+            int bx = bombAfter & 7, by = bombAfter >> 3;
+            for (int y = by - 1; y <= by + 1; y++)
+            {
+                for (int x = bx - 1; x <= bx + 1; x++)
+                {
+                    if (!Sq.InBoard(x, y))
+                        continue;
+                    int i = y * 8 + x;
+                    GameObject victim = m_Stage.DetachPiece(i);
+                    if (victim)
+                        StartCoroutine(TableAnimator.FlyAway(victim, (TableStage.CellPos(i) - TableStage.CellPos(bombAfter)) * 2f, FlyTime * 1.4f));
+                }
+            }
+
+            StartCoroutine(TableAnimator.Flash(m_Stage.Spot, m_Stage.Spot.intensity * 4f, 0.35f));
+            yield return TableAnimator.Shake(m_Presenter.Cam.transform, 0.35f, 0.25f);
+        }
+    }
+
+    // ---- 입력 ----
+
+    private void OnBoardClicked(Vector2 screenPos)
+    {
+        if (m_Animating || m_Queue.Count > 0 || !m_Battle.IsPlayerTurn || m_Shown == null)
+            return;
+
+        int index = -1;
+        if (Physics.Raycast(m_Presenter.ScreenRay(screenPos), out RaycastHit hit, 100f) && hit.collider.TryGetComponent(out TableCell cell))
+            index = cell.Index;
+
+        if (index >= 0 && m_Selected >= 0 && m_Battle.TryPlayerMove(Sq.FromIndex(m_Selected), Sq.FromIndex(index)))
+        {
+            m_Selected = -1;
+            return;
+        }
+
+        Piece p = index >= 0 ? m_Shown.Cells[index] : default;
+        m_Selected = !p.IsEmpty && p.Side == Side.White && m_Selected != index ? index : -1;
+        Paint();
+        RefreshHud();
+    }
+
+    // ---- 칸 색 · 글자 ----
+
+    private void Paint()
+    {
+        if (m_Shown == null)
+            return;
+
+        bool idle = !m_Animating && m_Queue.Count == 0;
+        MoveList legal = m_Battle.LegalMoves;
+        for (int i = 0; i < 64; i++)
+        {
+            Color? c = null;
+            float amount = 0f;
+            if (idle && Attacks.IsAttacked(m_Shown, i, Side.Black))
+            {
+                c = ThreatColor;
+                amount = 0.18f;
+            }
+
+            if (m_Battle.HasLastMove && (m_Battle.LastMove.From.Index == i || m_Battle.LastMove.To.Index == i))
+            {
+                c = LastMoveColor;
+                amount = 0.3f;
+            }
+
+            if (idle && m_Selected >= 0 && IsTarget(legal, m_Selected, i))
+            {
+                c = TargetColor;
+                amount = 0.65f;
+            }
+
+            if (i == m_Selected)
+            {
+                c = SelectedColor;
+                amount = 0.8f;
+            }
+
+            m_Stage.PaintCell(i, c, amount);
+        }
+    }
+
+    private static bool IsTarget(MoveList legal, int from, int to)
+    {
+        for (int i = 0; i < legal.Count; i++)
+        {
+            if (legal[i].From.Index == from && legal[i].To.Index == to)
+                return true;
+        }
+
+        return false;
+    }
+
+    private void RefreshHud()
+    {
+        GameState s = m_Battle.Current;
+        RunState run = m_Run.Run;
+        if (s == null || run == null)
+            return;
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"<b>{m_Battle.Definition.Name}</b>  {(run.Stage == RunStage.Boss ? "보스" : "전투")}");
+        sb.AppendLine($"턴 {s.CompletedTurns + 1} · 50수 시계 {s.HalfmoveClock}/100");
+        if (run.Upgrades.Has(UpgradeId.PawnCharge))
+            sb.AppendLine("· 폰 '돌진'");
+        if (run.Upgrades.Has(UpgradeId.Alekhine))
+            sb.AppendLine("· 룩 '알레킨'");
+        m_Hud.SetInfo(sb.ToString());
+
+        string status;
+        if (m_Battle.Outcome != BattleOutcome.Ongoing)
+            status = m_Battle.Outcome == BattleOutcome.WhiteWin ? "승리" : "패배";
+        else if (m_Battle.IsAiThinking || s.ToMove == Side.Black)
+            status = "<color=#ff9a6a>상대가 생각하는 중…</color>";
+        else if (Attacks.InCheck(s, Side.White))
+            status = "<color=#ff5050>체크!</color>";
+        else if (m_Selected >= 0 && m_Shown != null && !m_Shown.Cells[m_Selected].IsEmpty)
+            status = RewardView.KindName(m_Shown.Cells[m_Selected].Kind);
+        else
+            status = "내 차례";
+        m_Hud.SetStatus(status);
+    }
+
+    private void OnStageChanged()
+    {
+        RunState run = m_Run.Run;
+        if (run == null)
+            return;
+
+        // 보상 · 결과는 마지막 수 연출이 끝난 뒤에 띄운다
+        bool overlay = run.Stage == RunStage.Reward || run.Stage == RunStage.Victory || run.Stage == RunStage.Defeat;
+        if (overlay && (m_Animating || m_Queue.Count > 0))
+        {
+            m_StagePending = true;
+            return;
+        }
+
+        m_StagePending = false;
+        if (run.Stage == RunStage.Reward)
+            m_Cards.Show(m_Run.Offers, run);
+        else
+            m_Cards.Hide();
+
+        if (run.Stage == RunStage.Victory || run.Stage == RunStage.Defeat)
+            m_Result.Show(run.Stage == RunStage.Victory);
+        else
+            m_Result.Hide();
+
+        RefreshHud();
+    }
+}

@@ -4,6 +4,15 @@ using UnityEngine;
 
 public class BootPoint : MonoBehaviour
 {
+    // 화면 비교용: 탁자 2.5D(기본) 또는 예전 2D 판
+    public enum ViewMode
+    {
+        Flat2D,
+        Table3D
+    }
+
+    [SerializeField] private ViewMode m_View = ViewMode.Table3D;
+
     private async void Awake()
     {
         try
@@ -16,7 +25,10 @@ public class BootPoint : MonoBehaviour
             if (!Managers.TryGet<RunMgr>(out var run) || !Managers.TryGet<BattleMgr>(out var battle))
                 throw new InvalidOperationException("RunMgr / BattleMgr not registered");
 
-            GameUI.Create(run, battle);
+            if (m_View == ViewMode.Table3D)
+                TableUI.Create(run, battle);
+            else
+                GameUI.Create(run, battle);
             run.StartRun();
         }
         catch (OperationCanceledException)
