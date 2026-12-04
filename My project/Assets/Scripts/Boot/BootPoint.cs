@@ -11,6 +11,13 @@ public class BootPoint : MonoBehaviour
             HLog.Common.Log("Init Game!");
             await Managers.Init(Application.exitCancellationToken);
             HLog.Common.Log("Init Complete!!!");
+
+            // 매니저 초기화가 끝난 뒤에만 화면을 만들고 판을 시작한다
+            if (!Managers.TryGet<RunMgr>(out var run) || !Managers.TryGet<BattleMgr>(out var battle))
+                throw new InvalidOperationException("RunMgr / BattleMgr not registered");
+
+            GameUI.Create(run, battle);
+            run.StartRun();
         }
         catch (OperationCanceledException)
         {

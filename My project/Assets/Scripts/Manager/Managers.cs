@@ -49,6 +49,8 @@ public class Managers : MonoBehaviour
     private async Awaitable RegisterManager(CancellationToken token = default)
     {
         await Register<ResourceMgr>(token);
+        await Register<BattleMgr>(token);
+        await Register<RunMgr>(token);
     }
 
     private async Awaitable Register<T>(CancellationToken token = default) where T : ManagerBase
