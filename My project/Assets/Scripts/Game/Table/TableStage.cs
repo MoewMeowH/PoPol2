@@ -20,6 +20,13 @@ public class TableStage : MonoBehaviour
     private static readonly Color DarkSquare = new Color(0.45f, 0.38f, 0.31f);
     private static readonly Color WhitePiece = new Color(0.92f, 0.88f, 0.78f);
     private static readonly Color BlackPiece = new Color(0.5f, 0.12f, 0.09f);
+    private static readonly Color Brass = new Color(0.72f, 0.54f, 0.23f);
+    private static readonly Color WhiteAccent = new Color(0.24f, 0.15f, 0.08f);
+    private static readonly Color BlackAccent = new Color(0.1f, 0.1f, 0.12f);
+    private static readonly Color PieceEye = new Color(0.03f, 0.02f, 0.02f);
+
+    // 성주 흉상: 모델 원점 = 탁자 윗면, 모델 앞은 +Z라 180° 돌려 플레이어 쪽을 보게 한다
+    private const float CastellanScale = 0.85f;
 
     private readonly Renderer[] m_Cells = new Renderer[64];
     private readonly GameObject[] m_Pieces = new GameObject[64];
@@ -29,13 +36,14 @@ public class TableStage : MonoBehaviour
     private readonly List<Material> m_Materials = new List<Material>();
     private MaterialPropertyBlock m_Block;
     private Material m_Template;
-    private Material m_White;
-    private Material m_Black;
+    private PieceSkin m_White;
+    private PieceSkin m_Black;
     private Material m_Wall;
     private Material m_Bomb;
     private Transform m_PieceRoot;
     private Transform m_Opponent;
     private Material m_OpponentMat;
+    private GameObject m_Castellan;
 
     public Light Spot { get; private set; }
 
@@ -59,8 +67,10 @@ public class TableStage : MonoBehaviour
         m_Template = probe.GetComponent<Renderer>().sharedMaterial;
         DestroyImmediate(probe);
 
-        m_White = Mat(WhitePiece);
-        m_Black = Mat(BlackPiece);
+        Material brass = Mat(Brass);
+        Material eye = Mat(PieceEye);
+        m_White = new PieceSkin { Body = Mat(WhitePiece), Trim = brass, Accent = Mat(WhiteAccent), Eye = eye };
+        m_Black = new PieceSkin { Body = Mat(BlackPiece), Trim = brass, Accent = Mat(BlackAccent), Eye = eye };
         m_Wall = Mat(new Color(0.22f, 0.22f, 0.25f));
         m_Bomb = Mat(new Color(0.12f, 0.1f, 0.1f));
 
@@ -139,6 +149,13 @@ public class TableStage : MonoBehaviour
         rim.range = 7f;
         rim.intensity = 8f;
         rim.color = new Color(0.9f, 0.25f, 0.15f);
+
+        // 보스(성주) 흉상: 실루엣과 같은 자리, 보스 전투에서만 보인다. 실루엣 크기 조절을 받지 않게 무대에 직접 붙인다.
+        m_Castellan = Instantiate(Resources.Load<GameObject>("Art/Foes/foe_castellan"), transform, false);
+        m_Castellan.transform.localPosition = OpponentPos;
+        m_Castellan.transform.localRotation = Quaternion.Euler(0, 180, 0);
+        m_Castellan.transform.localScale = Vector3.one * CastellanScale;
+        m_Castellan.SetActive(false);
     }
 
     public static readonly Vector3 OpponentPos = new Vector3(3.5f, 0f, 9.8f);
@@ -148,6 +165,11 @@ public class TableStage : MonoBehaviour
         bool boss = def == BattleDefs.Castellan;
         m_Opponent.localScale = boss ? new Vector3(1.25f, 1.25f, 1.25f) : Vector3.one;
         m_OpponentMat.SetColor(BaseColorId, boss ? new Color(0.12f, 0.06f, 0.05f) : new Color(0.05f, 0.05f, 0.06f));
+
+        // 보스면 실루엣 도형을 숨기고 흉상을 보인다 (테두리 조명은 남긴다)
+        foreach (Renderer r in m_Opponent.GetComponentsInChildren<Renderer>(true))
+            r.enabled = !boss;
+        m_Castellan.SetActive(boss);
     }
 
     // 상태와 다른 칸만 다시 만든다 (애니메이션이 끝난 뒤 정리용)

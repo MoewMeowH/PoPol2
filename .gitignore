@@ -51,3 +51,9 @@ crashlytics-build.properties
 .idea/
 .vscode/
 .gradle/
+
+# 생성 아트 원본 (컨셉 그림 · 참고 이미지) — 모델링 재료일 뿐 게임에 들어가지 않는다
+/ArtInbox/
+
+# Blender 저장 때 남는 이전 판
+*.blend1
