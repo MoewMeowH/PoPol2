@@ -1,11 +1,13 @@
 // 저해상도 렌더 텍스처를 점 샘플링으로 확대하면서 4×4 Bayer 디더링 + 밝기 단계 제한.
 // 밝기만 단계로 나누고 색조는 유지한다 (채널마다 나누면 색 잡티가 생김). 아주 어두운 곳은 디더링을 줄인다.
+// 그 위에 화면 해상도 앞 그림(_FrontTex, 판 · 말)을 알파로 덮는다 — 앞 그림에는 디더링 · 단계를 걸지 않는다.
 // Resources 아래에 두어 빌드에 포함된다 (Resources.Load로 찾음).
 Shader "ChessRogue/LowResDither"
 {
     Properties
     {
         _MainTex ("Texture", 2D) = "white" {}
+        _FrontTex ("Front (full res)", 2D) = "clear" {}
         _Levels ("Brightness levels", Float) = 10
         _DitherStrength ("Dither strength", Float) = 0.8
     }
@@ -23,6 +25,7 @@ Shader "ChessRogue/LowResDither"
 
             sampler2D _MainTex;
             float4 _MainTex_TexelSize;
+            sampler2D _FrontTex;
             float _Levels;
             float _DitherStrength;
 
@@ -39,7 +42,8 @@ Shader "ChessRogue/LowResDither"
                 float d = (s_Bayer[idx] / 16.0 - 0.5) * strength / _Levels;
                 float q = floor((luma + d) * _Levels + 0.5) / _Levels;
                 c = luma > 0.0001 ? c * (q / luma) : c;
-                return fixed4(saturate(c), 1);
+                fixed4 front = tex2D(_FrontTex, i.uv);
+                return fixed4(lerp(saturate(c), front.rgb, front.a), 1);
             }
             ENDCG
         }

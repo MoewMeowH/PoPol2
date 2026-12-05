@@ -14,7 +14,7 @@ public static class TableLayout
         cam.transform.localRotation = Quaternion.identity;
         cam.fieldOfView = Fov;
         cam.aspect = aspect;
-        rig.rotation = Quaternion.Euler(portrait ? 60f : 50f, 0f, 0f);
+        rig.rotation = Quaternion.Euler(portrait ? 60f : 45f, 0f, 0f);
 
         // 세로: 위 · 아래 띠는 HUD, 가로: 양옆은 HUD
         Rect safe = portrait ? new Rect(0.03f, 0.2f, 0.94f, 0.58f) : new Rect(0.2f, 0.05f, 0.6f, 0.86f);

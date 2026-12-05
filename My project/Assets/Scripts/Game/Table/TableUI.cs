@@ -8,12 +8,48 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
-// 판 화면을 누른 위치를 넘겨 준다 (마우스 · 터치 공용, 위에 있는 UI가 먼저 받는다)
-public class BoardInput : MonoBehaviour, IPointerClickHandler
+// 판 화면을 누른 위치 · 끈 양을 넘겨 준다 (마우스 · 터치 공용, 위에 있는 UI가 먼저 받는다)
+// 끌기로 끝난 누름은 클릭으로 보내지 않는다 — 입력 모듈이 클릭 · 끌기 끝을 보내는 순서와 무관하게 포인터마다 직접 둔 표시로 가른다.
+// 카메라는 처음 끌기 시작한 포인터 하나만 움직인다 (두 손가락이면 나머지는 무시).
+public class BoardInput : MonoBehaviour, IPointerDownHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
-    public event Action<Vector2> Clicked;
+    private const int NoPointer = int.MinValue;
 
-    public void OnPointerClick(PointerEventData e) => Clicked?.Invoke(e.position);
+    private readonly HashSet<int> m_Dragged = new HashSet<int>();
+    private int m_Orbiting = NoPointer;
+
+    public event Action<Vector2> Clicked;
+    public event Action<Vector2> Dragged;
+    public event Action DragEnded;
+
+    public void OnPointerDown(PointerEventData e) => m_Dragged.Remove(e.pointerId);
+
+    public void OnPointerClick(PointerEventData e)
+    {
+        if (!m_Dragged.Contains(e.pointerId))
+            Clicked?.Invoke(e.position);
+    }
+
+    public void OnBeginDrag(PointerEventData e)
+    {
+        m_Dragged.Add(e.pointerId);
+        if (m_Orbiting == NoPointer)
+            m_Orbiting = e.pointerId;
+    }
+
+    public void OnDrag(PointerEventData e)
+    {
+        if (e.pointerId == m_Orbiting)
+            Dragged?.Invoke(e.delta);
+    }
+
+    public void OnEndDrag(PointerEventData e)
+    {
+        if (e.pointerId != m_Orbiting)
+            return;
+        m_Orbiting = NoPointer;
+        DragEnded?.Invoke();
+    }
 }
 
 // 탁자 2.5D 화면의 진입점. 상태가 바뀔 때마다 사본을 줄에 쌓고, 연출을 순서대로 재생한 뒤 판을 상태에 맞춘다.
@@ -44,6 +80,7 @@ public class TableUI : MonoBehaviour
     private ResultView m_Result;
     private CanvasScaler m_Scaler;
     private Transform m_Rig;
+    private TableOrbit m_Orbit;
     private bool m_StagePending;
     private GameState m_Shown;
     private bool m_Animating;
@@ -87,17 +124,33 @@ public class TableUI : MonoBehaviour
         // 배치는 틀(rig)이, 흔들림은 카메라 로컬 위치가 맡는다
         m_Rig = new GameObject("CameraRig").transform;
         m_Rig.SetParent(transform, false);
+        m_Orbit = m_Rig.gameObject.AddComponent<TableOrbit>();
         var cam = new GameObject("TableCamera").AddComponent<Camera>();
         cam.transform.SetParent(m_Rig, false);
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.02f, 0.02f, 0.03f);
         cam.nearClipPlane = 0.1f;
         cam.farClipPlane = 80f;
+        // 판 · 말은 앞 카메라만 그린다 — 뒤(저해상도)에도 그리면 선명한 윤곽 바깥에 저해상도 블록이 비친다.
+        // 판 밖 탁자에 떨어지는 판 · 말 그림자는 같이 빠지지만, 스포트가 판 바로 위라 테두리 안에 떨어져 거의 없다.
+        cam.cullingMask = ~(1 << TableStage.BoardLayer);
+
+        // 판 · 말만 화면 해상도로 덮어 그리는 앞 카메라 (뒤 카메라의 자식이라 흔들림 · 돌리기를 같이 받는다)
+        var boardCam = new GameObject("TableBoardCamera").AddComponent<Camera>();
+        boardCam.transform.SetParent(cam.transform, false);
+        boardCam.cullingMask = 1 << TableStage.BoardLayer;
+        boardCam.clearFlags = CameraClearFlags.SolidColor;
+        boardCam.backgroundColor = Color.clear;
+        boardCam.nearClipPlane = cam.nearClipPlane;
+        boardCam.farClipPlane = cam.farClipPlane;
 
         Canvas screen = MakeCanvas("TableScreen", 0, out _);
         var raw = UiKit.Rect("View", screen.transform).gameObject.AddComponent<RawImage>();
         UiKit.Stretch(raw.rectTransform);
-        raw.gameObject.AddComponent<BoardInput>().Clicked += OnBoardClicked;
+        var input = raw.gameObject.AddComponent<BoardInput>();
+        input.Clicked += OnBoardClicked;
+        input.Dragged += m_Orbit.Drag;
+        input.DragEnded += m_Orbit.Release;
 
         m_Presenter = screen.gameObject.AddComponent<LowResPresenter>();
 
@@ -110,7 +163,7 @@ public class TableUI : MonoBehaviour
         m_Result.Hide();
 
         m_Presenter.Resized += OnResized;
-        m_Presenter.Init(cam, raw);
+        m_Presenter.Init(cam, boardCam, raw);
 
         m_Run.StageChanged += OnStageChanged;
         m_Battle.StateChanged += OnStateChanged;
@@ -143,6 +196,7 @@ public class TableUI : MonoBehaviour
     {
         bool portrait = TableLayout.IsPortrait(Screen.width, Screen.height);
         TableLayout.Fit(m_Presenter.Cam, m_Rig, portrait, (float)Screen.width / Mathf.Max(1, Screen.height));
+        m_Orbit.SetBase();
         m_Scaler.referenceResolution = portrait ? new Vector2(1080f, 1920f) : new Vector2(1920f, 1080f);
         m_Hud.Layout(portrait);
     }

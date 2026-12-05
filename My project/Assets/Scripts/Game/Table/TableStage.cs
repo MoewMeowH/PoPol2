@@ -14,6 +14,9 @@ public class TableStage : MonoBehaviour
 {
     public static readonly Vector3 BoardCenter = new Vector3(3.5f, 0f, 3.5f);
 
+    // 판 · 말 · 판 위 오브젝트 레이어 — 앞 카메라가 이것만 화면 해상도로 그린다 (TagManager 이름 "Board")
+    public const int BoardLayer = 6;
+
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
     private static readonly Color LightSquare = new Color(0.78f, 0.72f, 0.6f);
@@ -27,6 +30,14 @@ public class TableStage : MonoBehaviour
 
     // 성주 흉상: 모델 원점 = 탁자 윗면, 모델 앞은 +Z라 180° 돌려 플레이어 쪽을 보게 한다
     private const float CastellanScale = 0.85f;
+
+    // 플레이 중 인스펙터(TableStage 오브젝트)에서 바꿔 보며 고른다
+    [SerializeField, Range(0f, 0.5f), Tooltip("주변광 밝기 (푸른 기는 유지)")]
+    private float m_Ambient = 0.3f;
+    [SerializeField, Range(0f, 100f)]
+    private float m_SpotIntensity = 75f;
+    [SerializeField, Range(0f, 2f)]
+    private float m_FillIntensity = 0.4f;
 
     private readonly Renderer[] m_Cells = new Renderer[64];
     private readonly GameObject[] m_Pieces = new GameObject[64];
@@ -44,6 +55,7 @@ public class TableStage : MonoBehaviour
     private Transform m_Opponent;
     private Material m_OpponentMat;
     private GameObject m_Castellan;
+    private Light m_Fill;
 
     public Light Spot { get; private set; }
 
@@ -75,11 +87,10 @@ public class TableStage : MonoBehaviour
         m_Bomb = Mat(new Color(0.12f, 0.1f, 0.1f));
 
         RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.07f, 0.07f, 0.1f);
 
         // 탁자 · 판 테두리
         Block("Table", Mat(new Color(0.16f, 0.1f, 0.06f)), new Vector3(3.5f, -0.45f, 4.5f), new Vector3(14f, 0.8f, 14f));
-        Block("Frame", Mat(new Color(0.1f, 0.07f, 0.05f)), new Vector3(3.5f, -0.02f, 3.5f), new Vector3(8.8f, 0.1f, 8.8f));
+        Block("Frame", Mat(new Color(0.1f, 0.07f, 0.05f)), new Vector3(3.5f, -0.02f, 3.5f), new Vector3(8.8f, 0.1f, 8.8f)).layer = BoardLayer;
 
         Material light = Mat(LightSquare);
         Material dark = Mat(DarkSquare);
@@ -91,6 +102,7 @@ public class TableStage : MonoBehaviour
             cell.transform.SetParent(transform, false);
             cell.transform.localPosition = new Vector3(x, 0f, y);
             cell.transform.localScale = new Vector3(0.98f, 0.1f, 0.98f);
+            cell.layer = BoardLayer;
             var r = cell.GetComponent<Renderer>();
             r.sharedMaterial = (x + y) % 2 == 0 ? dark : light;
             cell.AddComponent<TableCell>().Index = i;
@@ -109,19 +121,31 @@ public class TableStage : MonoBehaviour
         Spot.type = LightType.Spot;
         Spot.range = 30f;
         Spot.spotAngle = 85f;
-        Spot.intensity = 45f;
         Spot.color = new Color(1f, 0.9f, 0.76f);
         Spot.shadows = LightShadows.Hard;
 
         var fillGo = new GameObject("Fill");
         fillGo.transform.SetParent(transform, false);
         fillGo.transform.rotation = Quaternion.Euler(40f, 10f, 0f);
-        var fill = fillGo.AddComponent<Light>();
-        fill.type = LightType.Directional;
-        fill.intensity = 0.55f;
-        fill.color = new Color(0.75f, 0.75f, 0.85f);
+        m_Fill = fillGo.AddComponent<Light>();
+        m_Fill.type = LightType.Directional;
+        m_Fill.color = new Color(0.75f, 0.75f, 0.85f);
 
+        ApplyLighting();
         BuildOpponent();
+    }
+
+    private void ApplyLighting()
+    {
+        RenderSettings.ambientLight = new Color(m_Ambient, m_Ambient, m_Ambient * 1.4f);
+        Spot.intensity = m_SpotIntensity;
+        m_Fill.intensity = m_FillIntensity;
+    }
+
+    private void OnValidate()
+    {
+        if (Spot)
+            ApplyLighting();
     }
 
     // 맞은편에 앉은 적 (실루엣). 전투마다 크기 · 색만 바꾼다.
@@ -189,6 +213,7 @@ public class TableStage : MonoBehaviour
                 if (!want.IsEmpty)
                 {
                     m_Pieces[i] = PieceModels.Build(want.Kind, want.Side, want.Side == Side.White ? m_White : m_Black, m_PieceRoot);
+                    SetBoardLayer(m_Pieces[i]);
                     m_PieceInfo[i] = want;
                 }
             }
@@ -224,7 +249,14 @@ public class TableStage : MonoBehaviour
             PieceModels.Part(root, PrimitiveType.Cylinder, m_Wall, new Vector3(0f, 0.6f, 0f), new Vector3(0.08f, 0.08f, 0.08f));
         }
 
+        SetBoardLayer(root);
         return root;
+    }
+
+    private static void SetBoardLayer(GameObject root)
+    {
+        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            t.gameObject.layer = BoardLayer;
     }
 
     public GameObject PieceAt(int index) => m_Pieces[index];
@@ -290,7 +322,7 @@ public class TableStage : MonoBehaviour
         m_Materials.Clear();
     }
 
-    private void Block(string name, Material mat, Vector3 pos, Vector3 scale)
+    private GameObject Block(string name, Material mat, Vector3 pos, Vector3 scale)
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
         go.name = name;
@@ -299,5 +331,6 @@ public class TableStage : MonoBehaviour
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
         go.GetComponent<Renderer>().sharedMaterial = mat;
+        return go;
     }
 }
