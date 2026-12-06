@@ -9,6 +9,26 @@ namespace ChessRogue.Core.Ai
         public static readonly AiPersonality Castellan = new AiPersonality(
             "castellan", centerWeight: 6, pawnAdvanceWeight: 6, kingShelterWeight: 12, bombWeight: 100, blunderChance: 0.0);
 
+        // 공격형 (포크) — 중앙 · 상대 킹 쪽
+        public static readonly AiPersonality Cavalry = new AiPersonality(
+            "cavalry", centerWeight: 10, pawnAdvanceWeight: 4, kingShelterWeight: 6, bombWeight: 100, blunderChance: 0.15,
+            kingAttackWeight: 6, kingDefenseWeight: 2);
+
+        // 수비형 — 말을 자기 킹 곁에 둔다
+        public static readonly AiPersonality Fortress = new AiPersonality(
+            "fortress", centerWeight: 4, pawnAdvanceWeight: 2, kingShelterWeight: 16, bombWeight: 100, blunderChance: 0.15,
+            kingAttackWeight: 0, kingDefenseWeight: 8);
+
+        // 킹 사냥형
+        public static readonly AiPersonality Assassins = new AiPersonality(
+            "assassins", centerWeight: 4, pawnAdvanceWeight: 2, kingShelterWeight: 4, bombWeight: 100, blunderChance: 0.15,
+            kingAttackWeight: 12, kingDefenseWeight: 0);
+
+        // 엘리트 '돌격 폰 무리'
+        public static readonly AiPersonality EliteHorde = new AiPersonality(
+            "elite_horde", centerWeight: 4, pawnAdvanceWeight: 14, kingShelterWeight: 6, bombWeight: 100, blunderChance: 0.05,
+            kingAttackWeight: 2, kingDefenseWeight: 2);
+
         public string Id { get; }
 
         // 중앙에 가까운 말 (폰 · 킹 제외) 칸당 가산
@@ -26,7 +46,19 @@ namespace ChessRogue.Core.Ai
         // 걸리면 최선 대신 차선의 수를 둔다
         public double BlunderChance { get; }
 
+        // 내 말(폰 · 킹 제외)이 상대 킹에 가까울수록 가산: (7 - 체비셰프 거리) × 가중치
+        public int KingAttackWeight { get; }
+
+        // 내 말(폰 · 킹 제외)이 내 킹에 가까울수록 가산: (7 - 체비셰프 거리) × 가중치
+        public int KingDefenseWeight { get; }
+
         public AiPersonality(string id, int centerWeight, int pawnAdvanceWeight, int kingShelterWeight, int bombWeight, double blunderChance)
+            : this(id, centerWeight, pawnAdvanceWeight, kingShelterWeight, bombWeight, blunderChance, 0, 0)
+        {
+        }
+
+        public AiPersonality(string id, int centerWeight, int pawnAdvanceWeight, int kingShelterWeight, int bombWeight, double blunderChance,
+            int kingAttackWeight, int kingDefenseWeight)
         {
             Id = id;
             CenterWeight = centerWeight;
@@ -34,6 +66,8 @@ namespace ChessRogue.Core.Ai
             KingShelterWeight = kingShelterWeight;
             BombWeight = bombWeight;
             BlunderChance = blunderChance;
+            KingAttackWeight = kingAttackWeight;
+            KingDefenseWeight = kingDefenseWeight;
         }
     }
 }

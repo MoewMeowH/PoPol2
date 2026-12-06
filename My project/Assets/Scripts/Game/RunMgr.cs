@@ -3,16 +3,19 @@ using System.Threading;
 using ChessRogue.Core;
 using UnityEngine;
 
-// 판 진행: 폰 무리 → 보상 → 성주 → 결과
+// 판 진행: 1막 8층 맵 → 성주 → 결과. 진행 규칙은 Core의 RunFlow가 갖고, 여기서는 전투 시작과 알림만 한다.
 public class RunMgr : ManagerBase
 {
+    // 새 판이 시작됐다 — 화면은 판 · 연출 · 오버레이를 비운다 (StageChanged보다 먼저)
+    public event Action RunReset;
     public event Action StageChanged;
 
-    private System.Random m_Rng;
     private BattleMgr m_Battle;
+    private RunFlow m_Flow;
+    private int m_RunId;
 
-    public RunState Run { get; private set; }
-    public RewardOption[] Offers { get; private set; } = new RewardOption[0];
+    public RunState Run => m_Flow?.Run;
+    public RunFlow Flow => m_Flow;
 
     protected override Awaitable InitInternalAsync(CancellationToken token = default)
     {
@@ -24,7 +27,7 @@ public class RunMgr : ManagerBase
         if (m_Battle)
             m_Battle.BattleEnded -= OnBattleEnded;
         m_Battle = null;
-        Run = null;
+        m_Flow = null;
     }
 
     public void StartRun()
@@ -36,57 +39,33 @@ public class RunMgr : ManagerBase
             m_Battle.BattleEnded += OnBattleEnded;
         }
 
-        int seed = Environment.TickCount;
-        m_Rng = new System.Random(seed);
-        Run = new RunState(seed);
-        EnterBattle(RunStage.Battle, BattleDefs.PawnHorde);
-    }
-
-    public void SelectReward(int index)
-    {
-        if (Run == null || Run.Stage != RunStage.Reward || index < 0 || index >= Offers.Length)
-            return;
-        if (!Rewards.TryApply(Run, Offers[index]))
-            return;
-
-        EnterBattle(RunStage.Boss, BattleDefs.Castellan);
-    }
-
-    private void EnterBattle(RunStage stage, BattleDef def)
-    {
-        Run.Stage = stage;
-        Offers = new RewardOption[0];
+        m_Battle.StopBattle();
+        m_Flow = new RunFlow(Environment.TickCount, ++m_RunId);
+        RunReset?.Invoke();
         StageChanged?.Invoke();
-        m_Battle.StartBattle(def, Run, m_Rng.Next());
     }
+
+    // 화면의 선택 목록에서 부른다. 받아들였으면 true.
+    public bool SelectRoom(ChoiceToken token, int index) => m_Flow != null && Apply(m_Flow.SelectRoom(token, index));
+
+    public bool SelectReward(ChoiceToken token, int index) => m_Flow != null && Apply(m_Flow.SelectReward(token, index));
+
+    public bool SelectEventOption(ChoiceToken token, int index) => m_Flow != null && Apply(m_Flow.SelectEventOption(token, index));
 
     private void OnBattleEnded(BattleOutcome outcome)
     {
-        if (outcome != BattleOutcome.WhiteWin)
-        {
-            Run.Stage = RunStage.Defeat;
-            StageChanged?.Invoke();
-            return;
-        }
+        if (m_Flow != null)
+            Apply(m_Flow.OnBattleEnded(outcome));
+    }
 
-        if (Run.Stage == RunStage.Battle)
-        {
-            Offers = Rewards.Roll(Run, m_Rng);
-            if (Offers.Length == 0)
-            {
-                EnterBattle(RunStage.Boss, BattleDefs.Castellan);
-                return;
-            }
+    private bool Apply(FlowResult result)
+    {
+        if (!result.Accepted)
+            return false;
 
-            Run.Stage = RunStage.Reward;
-            StageChanged?.Invoke();
-            return;
-        }
-
-        if (Run.Stage == RunStage.Boss)
-        {
-            Run.Stage = RunStage.Victory;
-            StageChanged?.Invoke();
-        }
+        if (result.Launch.HasBattle)
+            m_Battle.StartBattle(result.Launch.Def, m_Flow.Run, result.Launch.Seed);
+        StageChanged?.Invoke();
+        return true;
     }
 }

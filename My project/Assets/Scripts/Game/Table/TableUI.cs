@@ -63,6 +63,14 @@ public class TableUI : MonoBehaviour
     private static readonly Color ThreatColor = new Color(0.9f, 0.2f, 0.2f);
     private static readonly Color LastMoveColor = new Color(0.4f, 0.6f, 1f);
 
+    // 선택 카드 띠 색
+    private static readonly Color BattleBand = new Color(0.35f, 0.2f, 0.16f);
+    private static readonly Color EliteBand = new Color(0.6f, 0.12f, 0.1f);
+    private static readonly Color EventBand = new Color(0.2f, 0.4f, 0.22f);
+    private static readonly Color UpgradeBand = new Color(0.45f, 0.25f, 0.6f);
+    private static readonly Color SwapBand = new Color(0.15f, 0.45f, 0.45f);
+    private static readonly Color SkipBand = new Color(0.3f, 0.3f, 0.32f);
+
     private struct Frame
     {
         public GameState State;
@@ -76,7 +84,7 @@ public class TableUI : MonoBehaviour
     private TableStage m_Stage;
     private LowResPresenter m_Presenter;
     private TableHud m_Hud;
-    private CardRewardView m_Cards;
+    private CardChoiceView m_Cards;
     private ResultView m_Result;
     private CanvasScaler m_Scaler;
     private Transform m_Rig;
@@ -87,6 +95,9 @@ public class TableUI : MonoBehaviour
     private int m_Selected = -1;
     private ulong m_LastHash;
     private Move m_LastMove;
+
+    // 새 판마다 올린다 — 돌던 연출이 지난 판의 상태를 다시 그리지 않게
+    private int m_Epoch;
 
     public static TableUI Create(RunMgr run, BattleMgr battle)
     {
@@ -157,7 +168,7 @@ public class TableUI : MonoBehaviour
         Canvas hud = MakeCanvas("TableHud", 10, out m_Scaler);
         var hudRect = (RectTransform)hud.transform;
         m_Hud = TableHud.Build(hudRect, m_Presenter);
-        m_Cards = CardRewardView.Build(hudRect, run);
+        m_Cards = CardChoiceView.Build(hudRect);
         m_Result = UiKit.Rect("Result", hudRect).gameObject.AddComponent<ResultView>();
         m_Result.Build(run);
         m_Result.Hide();
@@ -165,6 +176,7 @@ public class TableUI : MonoBehaviour
         m_Presenter.Resized += OnResized;
         m_Presenter.Init(cam, boardCam, raw);
 
+        m_Run.RunReset += OnRunReset;
         m_Run.StageChanged += OnStageChanged;
         m_Battle.StateChanged += OnStateChanged;
     }
@@ -172,7 +184,11 @@ public class TableUI : MonoBehaviour
     private void OnDestroy()
     {
         if (m_Run)
+        {
+            m_Run.RunReset -= OnRunReset;
             m_Run.StageChanged -= OnStageChanged;
+        }
+
         if (m_Battle)
             m_Battle.StateChanged -= OnStateChanged;
     }
@@ -232,6 +248,7 @@ public class TableUI : MonoBehaviour
 
     private IEnumerator PlayQueue()
     {
+        int epoch = m_Epoch;
         m_Animating = true;
         Paint();
         while (m_Queue.Count > 0)
@@ -244,6 +261,14 @@ public class TableUI : MonoBehaviour
             else
             {
                 yield return AnimateMove(m_Shown, f.State, f.Move);
+                if (epoch != m_Epoch)
+                {
+                    // 연출 중에 새 판이 시작됐다 — 판은 OnRunReset이 이미 비웠다
+                    m_Animating = false;
+                    if (m_StagePending)
+                        OnStageChanged();
+                    yield break;
+                }
             }
 
             m_Shown = f.State;
@@ -260,6 +285,7 @@ public class TableUI : MonoBehaviour
 
     private IEnumerator AnimateMove(GameState prev, GameState next, Move m)
     {
+        int epoch = m_Epoch;
         int from = m.From.Index, to = m.To.Index;
         Side mover = prev.ToMove;
         int bombAfter = prev.FindBomb();
@@ -299,8 +325,14 @@ public class TableUI : MonoBehaviour
                 yield return TableAnimator.Move(piece.transform, TableStage.CellPos(from), TableStage.CellPos(to), MoveTime, 0.45f);
         }
 
+        // 이동 중에 새 판이 시작됐으면 직전 판의 폭발 연출을 하지 않는다
+        if (epoch != m_Epoch)
+            yield break;
+
         // 흑이 둔 뒤 터진 폭탄: 섬광 · 흔들림 · 3×3 말 날리기
-        if (mover == Side.Black && bombAfter >= 0 && prev.Objs[prev.FindBomb()].Timer <= 1 && next.Objs[bombAfter].Kind != ObjKind.Bomb)
+        // 터진 칸에 같은 턴 끝 일정 폭탄이 새로 놓일 수 있다 (새 폭탄은 타이머가 1보다 크다)
+        Obj after = bombAfter >= 0 ? next.Objs[bombAfter] : default;
+        if (mover == Side.Black && bombAfter >= 0 && prev.Objs[prev.FindBomb()].Timer <= 1 && (after.Kind != ObjKind.Bomb || after.Timer > 1))
         {
             Destroy(m_Stage.DetachObject(bombAfter));
             int bx = bombAfter & 7, by = bombAfter >> 3;
@@ -401,17 +433,40 @@ public class TableUI : MonoBehaviour
     {
         GameState s = m_Battle.Current;
         RunState run = m_Run.Run;
-        if (s == null || run == null)
+        if (run == null)
             return;
 
+        // 전투 중이 아니면 (맵 · 이벤트 · 보상 · 결과) 판 진행만 보인다 — 직전 전투 이름을 섞지 않는다
+        bool inBattle = (run.Stage == RunStage.Battle || run.Stage == RunStage.Boss) && s != null && m_Battle.Definition != null;
+
         var sb = new StringBuilder();
-        sb.AppendLine($"<b>{m_Battle.Definition.Name}</b>  {(run.Stage == RunStage.Boss ? "보스" : "전투")}");
-        sb.AppendLine($"턴 {s.CompletedTurns + 1} · 50수 시계 {s.HalfmoveClock}/100");
+        if (inBattle)
+        {
+            sb.AppendLine($"<b>{m_Battle.Definition.Name}</b>  {RewardView.ProgressLine(run)}");
+            sb.AppendLine($"턴 {s.CompletedTurns + 1} · 50수 시계 {s.HalfmoveClock}/100");
+            string enemyUps = RewardView.EnemyUpgrades(m_Battle.Definition.EnemyUpgrades);
+            if (enemyUps.Length > 0)
+                sb.AppendLine(enemyUps);
+        }
+        else
+        {
+            sb.AppendLine($"<b>{RewardView.ProgressLine(run)}</b>");
+        }
+
         if (run.Upgrades.Has(UpgradeId.PawnCharge))
             sb.AppendLine("· 폰 '돌진'");
         if (run.Upgrades.Has(UpgradeId.Alekhine))
             sb.AppendLine("· 룩 '알레킨'");
+        string keg = RewardView.PowderKegLine(run);
+        if (keg.Length > 0)
+            sb.AppendLine(keg);
         m_Hud.SetInfo(sb.ToString());
+
+        if (!inBattle)
+        {
+            m_Hud.SetStatus("");
+            return;
+        }
 
         string status;
         if (m_Battle.Outcome != BattleOutcome.Ongoing)
@@ -433,8 +488,9 @@ public class TableUI : MonoBehaviour
         if (run == null)
             return;
 
-        // 보상 · 결과는 마지막 수 연출이 끝난 뒤에 띄운다
-        bool overlay = run.Stage == RunStage.Reward || run.Stage == RunStage.Victory || run.Stage == RunStage.Defeat;
+        // 맵 · 이벤트 · 보상 · 결과는 마지막 수 연출이 끝난 뒤에 띄운다
+        bool choice = run.Stage == RunStage.Map || run.Stage == RunStage.Event || run.Stage == RunStage.Reward;
+        bool overlay = choice || run.Stage == RunStage.Victory || run.Stage == RunStage.Defeat;
         if (overlay && (m_Animating || m_Queue.Count > 0))
         {
             m_StagePending = true;
@@ -442,8 +498,8 @@ public class TableUI : MonoBehaviour
         }
 
         m_StagePending = false;
-        if (run.Stage == RunStage.Reward)
-            m_Cards.Show(m_Run.Offers, run);
+        if (choice)
+            m_Cards.Show(RewardView.ChoiceTitle(run), BuildCards(m_Run.Flow), m_Run.Flow.Choice, Pick);
         else
             m_Cards.Hide();
 
@@ -453,5 +509,80 @@ public class TableUI : MonoBehaviour
             m_Result.Hide();
 
         RefreshHud();
+    }
+
+    private bool Pick(ChoiceToken token, int index)
+    {
+        switch (m_Run.Run.Stage)
+        {
+            case RunStage.Map: return m_Run.SelectRoom(token, index);
+            case RunStage.Event: return m_Run.SelectEventOption(token, index);
+            case RunStage.Reward: return m_Run.SelectReward(token, index);
+            default: return false;
+        }
+    }
+
+    private static CardData[] BuildCards(RunFlow flow)
+    {
+        RunState run = flow.Run;
+        switch (run.Stage)
+        {
+            case RunStage.Map:
+            {
+                ReadOnlySpan<Room> rooms = run.Map.Floor(run.Floor);
+                var cards = new CardData[rooms.Length];
+                for (int i = 0; i < rooms.Length; i++)
+                {
+                    Room r = rooms[i];
+                    Color band = r.Kind == RoomKind.Elite ? EliteBand : r.Kind == RoomKind.Event ? EventBand : BattleBand;
+                    cards[i] = new CardData(RewardView.RoomKindName(r.Kind), RewardView.DescribeRoom(r), band);
+                }
+
+                return cards;
+            }
+            case RunStage.Event:
+            {
+                ReadOnlySpan<EventOption> options = flow.EventOptions;
+                var cards = new CardData[options.Length];
+                for (int i = 0; i < options.Length; i++)
+                {
+                    EventOption o = options[i];
+                    bool skip = o.Action == EventAction.Skip;
+                    cards[i] = new CardData(skip ? "지나가기" : "받기", RewardView.DescribeEventOption(o, run), skip ? SkipBand : EventBand);
+                }
+
+                return cards;
+            }
+            default:
+            {
+                ReadOnlySpan<RewardOption> offers = flow.Offers;
+                var cards = new CardData[offers.Length];
+                for (int i = 0; i < offers.Length; i++)
+                {
+                    RewardOption o = offers[i];
+                    bool upgrade = o.Kind == RewardKind.Upgrade;
+                    cards[i] = new CardData(upgrade ? "업그레이드" : "교체", RewardView.Describe(o, run), upgrade ? UpgradeBand : SwapBand);
+                }
+
+                return cards;
+            }
+        }
+    }
+
+    // 새 판: 연출 줄 · 판 · 선택 · 폭탄 표시 · 오버레이를 비운다 (돌던 연출은 m_Epoch로 멈춘다)
+    private void OnRunReset()
+    {
+        m_Epoch++;
+        m_Queue.Clear();
+        m_StagePending = false;
+        m_Shown = null;
+        m_Selected = -1;
+        m_LastHash = 0;
+        m_LastMove = default;
+        m_Stage.ClearBoard();
+        m_Stage.SetOpponent(null);
+        m_Hud.SetBomb(null);
+        m_Cards.Hide();
+        m_Result.Hide();
     }
 }

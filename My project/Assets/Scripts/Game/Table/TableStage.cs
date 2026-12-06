@@ -235,6 +235,25 @@ public class TableStage : MonoBehaviour
         }
     }
 
+    // 새 판: 말 · 오브젝트 · 칸 색을 모두 비운다
+    public void ClearBoard()
+    {
+        for (int i = 0; i < 64; i++)
+        {
+            if (m_Pieces[i])
+                Destroy(m_Pieces[i]);
+            m_Pieces[i] = null;
+            m_PieceInfo[i] = default;
+
+            if (m_Objects[i])
+                Destroy(m_Objects[i]);
+            m_Objects[i] = null;
+            m_ObjInfo[i] = ObjKind.None;
+
+            PaintCell(i, null, 0f);
+        }
+    }
+
     private GameObject BuildObject(ObjKind kind, int index)
     {
         var root = new GameObject(kind.ToString());

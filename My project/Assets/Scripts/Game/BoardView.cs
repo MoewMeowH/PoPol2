@@ -73,6 +73,18 @@ public class BoardView : MonoBehaviour
         Refresh();
     }
 
+    // 새 판: 빈 판으로 되돌린다
+    public void Clear()
+    {
+        m_Selected = -1;
+        for (int i = 0; i < 64; i++)
+        {
+            int x = i & 7, y = i >> 3;
+            m_Cells[i].color = (x + y) % 2 == 0 ? Dark : Light;
+            SetLabel(m_Labels[i], m_Outlines[i], default, default);
+        }
+    }
+
     public void Refresh()
     {
         GameState s = m_Battle.Current;

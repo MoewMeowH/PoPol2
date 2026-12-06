@@ -12,6 +12,23 @@ namespace ChessRogue.Core.Ai
         {
             int score = 0; // 백 관점
 
+            // 킹 거리 항은 가중치가 있을 때만 킹 자리를 찾는다 (없으면 -1 → 그 항을 건너뜀)
+            bool kingTerms = p.KingAttackWeight != 0 || p.KingDefenseWeight != 0;
+            int whiteKing = -1, blackKing = -1;
+            if (kingTerms)
+            {
+                for (int i = 0; i < 64 && (whiteKing < 0 || blackKing < 0); i++)
+                {
+                    Piece q = s.Cells[i];
+                    if (q.Kind != PieceKind.King)
+                        continue;
+                    if (q.Side == Side.White)
+                        whiteKing = i;
+                    else
+                        blackKing = i;
+                }
+            }
+
             for (int i = 0; i < 64; i++)
             {
                 Piece piece = s.Cells[i];
@@ -36,6 +53,17 @@ namespace ChessRogue.Core.Ai
                     // 중앙까지 거리 (0..3)를 뒤집어 가산
                     int dist = Math.Max(Math.Abs(2 * x - 7), Math.Abs(2 * y - 7)) / 2;
                     v += (3 - dist) * p.CenterWeight;
+
+                    if (kingTerms)
+                    {
+                        bool white = piece.Side == Side.White;
+                        int enemyKing = white ? blackKing : whiteKing;
+                        int ownKing = white ? whiteKing : blackKing;
+                        if (enemyKing >= 0 && p.KingAttackWeight != 0)
+                            v += (7 - Chebyshev(i, enemyKing)) * p.KingAttackWeight;
+                        if (ownKing >= 0 && p.KingDefenseWeight != 0)
+                            v += (7 - Chebyshev(i, ownKing)) * p.KingDefenseWeight;
+                    }
                 }
 
                 score += sign * v;
@@ -45,6 +73,9 @@ namespace ChessRogue.Core.Ai
 
             return s.ToMove == Side.White ? score : -score;
         }
+
+        private static int Chebyshev(int a, int b) =>
+            Math.Max(Math.Abs((a & 7) - (b & 7)), Math.Abs((a >> 3) - (b >> 3)));
 
         private static int KingShelter(GameState s, int king, Side side)
         {

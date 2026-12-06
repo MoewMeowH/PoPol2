@@ -64,11 +64,16 @@ public class BattleMgr : ManagerBase
         StateChanged?.Invoke();
     }
 
+    // 전투를 끝낸다 (새 판 · 해제). 화면 알림은 보내지 않는다 — 판 초기화는 RunMgr.RunReset이 알린다.
     public void StopBattle()
     {
         CancelSearch();
         m_BattleId++;
         m_State = null;
+        m_Def = null;
+        m_History = null;
+        m_Rng = null;
+        HasLastMove = false;
         m_Legal.Clear();
     }
 
