@@ -1,0 +1,16 @@
+{
+    "name": "ChessRogue.View",
+    "rootNamespace": "ChessRogue.View",
+    "references": [
+        "ChessRogue.Rules"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
