@@ -64,8 +64,14 @@ namespace ChessRogue.Rules.Tests
             for (int i = 0; i < 10000; i++)
                 Assert.That(rng.Range(-3, 4), Is.InRange(-3, 3));
 
+            bool anyNegative = false, anyPositive = false;
             for (int i = 0; i < 1000; i++)
-                Assert.That(rng.Range(int.MinValue, int.MaxValue), Is.LessThan(int.MaxValue));
+            {
+                int value = rng.Range(int.MinValue, int.MaxValue);
+                anyNegative |= value < 0;
+                anyPositive |= value > 0;
+            }
+            Assert.IsTrue(anyNegative && anyPositive);
         }
 
         [Test]
