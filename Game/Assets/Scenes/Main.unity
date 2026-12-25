@@ -542,7 +542,7 @@ MonoBehaviour:
   textShader: {fileID: 4800000, guid: ce3b56ac19ea6204db3a3a40851953ea, type: 3}
   cameraPitch: 60
   cameraDistancePerCell: 2.4
-  cameraOffset: {x: 0.5, y: 0, z: -0.35}
+  cameraOffsetPerCell: {x: 0.0625, y: 0, z: -0.04375}
 --- !u!4 &1422111009
 Transform:
   m_ObjectHideFlags: 0

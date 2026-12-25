@@ -20,7 +20,7 @@ namespace ChessRogue.View
         [SerializeField] private Shader textShader;
         [SerializeField] private float cameraPitch = 60f;
         [SerializeField, Tooltip("판의 긴 변 한 칸마다 카메라가 물러나는 거리")] private float cameraDistancePerCell = 2.4f;
-        [SerializeField, Tooltip("카메라가 보는 곳을 판 가운데에서 옮긴다. x는 순서 막대, z는 단추 자리")] private Vector3 cameraOffset;
+        [SerializeField, Tooltip("판의 긴 변 한 칸마다 카메라가 보는 곳을 판 가운데에서 옮기는 거리. x는 순서 막대, z는 단추 자리")] private Vector3 cameraOffsetPerCell;
 
         private readonly List<UnitView> _units = new List<UnitView>();
         private Font _font;
@@ -68,9 +68,10 @@ namespace ChessRogue.View
             }
 
             Quaternion rotation = Quaternion.Euler(cameraPitch, 0f, 0f);
-            float distance = Mathf.Max(setup.Width, setup.Height) * cameraDistancePerCell;
+            int longSide = Mathf.Max(setup.Width, setup.Height);
             boardCamera.transform.SetPositionAndRotation(
-                transform.TransformPoint(center + cameraOffset) - rotation * Vector3.forward * distance, rotation);
+                transform.TransformPoint(center + cameraOffsetPerCell * longSide)
+                    - rotation * Vector3.forward * (cameraDistancePerCell * longSide), rotation);
         }
 
         public void Sync(BoardState state)
@@ -111,10 +112,11 @@ namespace ChessRogue.View
                     _units[e.UnitId].ShowStun(1f - t);
                     break;
                 case KingFell e:
-                    foreach (int id in e.LostShields)
-                        _units[id].ShowShield(1f - t);
-                    foreach (int id in e.Stunned)
-                        _units[id].ShowStun(t);
+                    // 매 프레임 불리므로 foreach로 열거자를 할당하지 않는다.
+                    for (int i = 0; i < e.LostShields.Count; i++)
+                        _units[e.LostShields[i]].ShowShield(1f - t);
+                    for (int i = 0; i < e.Stunned.Count; i++)
+                        _units[e.Stunned[i]].ShowStun(t);
                     break;
             }
         }

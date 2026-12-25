@@ -16,7 +16,7 @@ namespace ChessRogue.View
         private Quaternion _standeeRest;
         private Vector3 _shieldRest;
         private Vector3 _stunRest;
-        private PieceKind _kind;
+        private PieceKind? _kind;
 
         public void Init(Material sideMaterial, Color textColor, Font font)
         {
@@ -89,7 +89,7 @@ namespace ChessRogue.View
 
         private void ShowKind(PieceKind kind)
         {
-            if (_kind == kind && symbol.text.Length > 0)
+            if (_kind == kind)
                 return;
             _kind = kind;
             symbol.text = PieceLabels.Symbol(kind);

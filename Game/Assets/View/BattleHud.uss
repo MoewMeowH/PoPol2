@@ -121,7 +121,8 @@
 }
 
 .controls Button:active,
-.controls .speed--selected {
+.controls .speed--selected,
+.controls .speed--selected:hover {
     background-color: var(--accent);
 }
 
