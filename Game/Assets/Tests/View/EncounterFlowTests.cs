@@ -12,7 +12,7 @@ namespace ChessRogue.View.Tests
     /// <summary>실제 씬에서 배치 → 전투 → 재도전 → 다음 상대가 이어지는지 단추를 눌러 본다. 상대는 시험이 직접 만든다.</summary>
     public sealed class EncounterFlowTests
     {
-        // 처음 배치로는 지고, 룩을 퀸과 같은 줄에 두면 먼저 잡아 이긴다.
+        // 룩을 수비로 두면 지고, 룩을 퀸과 같은 줄로 옮기면 먼저 잡아 이긴다.
         private static readonly Encounter Hard = Create("어려운 상대", PieceKind.Queen);
 
         // 처음 배치로도 이긴다.
@@ -34,7 +34,7 @@ namespace ChessRogue.View.Tests
             Assert.That(IsShown("start"), Is.True);
             Assert.That(IsShown("skip"), Is.False);
 
-            _flow.Deployment.SetStance(0, Stance.Escort);
+            _flow.Deployment.SetStance(1, Stance.Guard);
             string placed = Describe(_flow.Deployment);
             Click("start");
             yield return null;

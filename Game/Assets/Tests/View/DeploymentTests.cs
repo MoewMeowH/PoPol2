@@ -101,6 +101,17 @@ namespace ChessRogue.View.Tests
             }
         }
 
+        [Test]
+        public void 처음_배치_그대로는_첫_상대만_이긴다()
+        {
+            // 첫 상대는 연습판이고, 그 뒤로는 배치나 성향을 고쳐야 이기게 한다.
+            var beaten = Encounters.All
+                .Where(encounter => BattleSimulator.Run(new Deployment(encounter).ToSetup()).End.Winner == Side.Player)
+                .Select(encounter => encounter.Name);
+
+            Assert.That(beaten, Is.EqualTo(new[] { Encounters.All[0].Name }));
+        }
+
         private static TestCaseData Army(string name, params PieceKind[] army) => new TestCaseData((object)army).SetName($"{{m}}({name})");
 
         private static Deployment Create(params PieceKind[] army) => new Deployment(new Encounter("시험", Enemies, army, 1));
