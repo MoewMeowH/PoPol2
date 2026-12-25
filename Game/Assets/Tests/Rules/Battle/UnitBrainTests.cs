@@ -146,10 +146,24 @@ namespace ChessRogue.Rules.Tests.Battle
                 Player(Rook, 3, 0, Escort), Player(King, 0, 0), Enemy(Pawn, 3, 3), Enemy(Pawn, 4, 4)));
 
         [Test]
-        public void Escort_HoldsNextToKing_UnlessLosing()
+        public void Escort_StepsInFrontOfKing()
         {
-            Assert.AreEqual(Hold, Choose(Player(Rook, 1, 0, Escort), Player(King, 0, 0), Enemy(Pawn, 3, 3)));
-            Assert.AreEqual("11", Choose(Player(Rook, 1, 0, Escort), Player(King, 0, 0), Enemy(Bishop, 3, 2)));
+            Assert.AreEqual("33", Choose(Player(Rook, 3, 1, Escort), Player(King, 4, 2), Enemy(Pawn, 7, 7)));
+            Assert.AreEqual("34", Choose(Enemy(Rook, 3, 6, Escort), Enemy(King, 4, 5), Player(Pawn, 7, 0)), "적은 아래쪽이 앞");
+        }
+
+        [Test]
+        public void Escort_HoldsInFrontOfKing_UnlessLosing()
+        {
+            Assert.AreEqual(Hold, Choose(Player(Rook, 1, 1, Escort), Player(King, 0, 0), Enemy(Pawn, 7, 7)));
+            Assert.AreEqual("01", Choose(Player(Rook, 1, 1, Escort), Player(King, 0, 0), Enemy(Bishop, 3, 3)));
+        }
+
+        [Test]
+        public void Escort_HoldsBesideKing_WhenFrontIsLosingOrBlocked()
+        {
+            Assert.AreEqual(Hold, Choose(Player(Rook, 1, 0, Escort), Player(King, 0, 0), Enemy(Pawn, 2, 2)));
+            Assert.AreEqual(Hold, Choose(Player(Rook, 1, 0, Escort), Player(King, 0, 0), Player(Pawn, 1, 1), Enemy(Pawn, 7, 7)));
         }
 
         [Test]

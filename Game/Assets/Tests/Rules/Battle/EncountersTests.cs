@@ -24,6 +24,10 @@ namespace ChessRogue.Rules.Tests.Battle
             Assert.That(encounter.Army.Count, Is.InRange(5, 10));
         }
 
+        [Test]
+        public void Army_NeverShrinks() =>
+            Assert.That(Encounters.All.Select(e => e.Army.Count), Is.Ordered);
+
         [TestCaseSource(nameof(All))]
         public void Battle_RunsToTheEnd(Encounter encounter)
         {

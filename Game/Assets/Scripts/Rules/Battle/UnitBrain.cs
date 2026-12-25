@@ -98,14 +98,16 @@ namespace ChessRogue.Rules.Battle
             return Best(safeMoves, cell => (BattleBoard.Distance(cell, unit.Home), board.TieOrder(unit.Side, cell)));
         }
 
-        // 호위: 지금 자리가 손해면 킹에 가까운 칸으로 피하고, 킹 둘레가 아니면 더 가까워질 때만 다가간다.
+        // 호위: 킹에 가까운 칸, 거리가 같으면 적 쪽에 가까운 칸에 선다. 지금 자리가 손해가 아니면 더 나은 칸으로만 옮긴다.
         static Cell? StayByKing(BattleBoard board, BattleUnit unit, BattleUnit king, List<Cell> safeMoves)
         {
-            var best = Best(safeMoves, cell => (BattleBoard.Distance(cell, king.Cell), board.TieOrder(unit.Side, cell)));
-            if (board.IsLosingAt(unit, unit.Cell)
-                || BattleBoard.Distance(best, king.Cell) < BattleBoard.Distance(unit.Cell, king.Cell))
+            var best = Best(safeMoves, cell => (Post(cell), board.TieOrder(unit.Side, cell)));
+            if (board.IsLosingAt(unit, unit.Cell) || Post(best).CompareTo(Post(unit.Cell)) < 0)
                 return best;
             return null;
+
+            (int Distance, int Behind) Post(Cell cell) =>
+                (BattleBoard.Distance(cell, king.Cell), unit.Side == Side.Player ? -cell.Y : cell.Y);
         }
 
         static int DistanceToNearestEnemy(BattleBoard board, BattleUnit unit, Cell cell)
