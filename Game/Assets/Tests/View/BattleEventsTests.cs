@@ -15,9 +15,15 @@ namespace ChessRogue.View.Tests
             foreach (ArmySize size in new[] { ArmySize.Five, ArmySize.Ten })
             {
                 for (ulong seed = 1; seed <= 20; seed++)
-                    yield return new TestCaseData(BattleSimulator.Run(RandomBattle.Create(seed, size))).SetName($"{{m}}({size}, 시드 {seed})");
+                    yield return Seeded(seed, size);
             }
+            // 드물게 나오는 판정 끝: 무승부, 적 승, 아군 승. 규칙이나 배치 생성이 바뀌면 다른 시드로 바꾼다.
+            foreach (ulong seed in new ulong[] { 165, 1320, 1416 })
+                yield return Seeded(seed, ArmySize.Ten);
         }
+
+        private static TestCaseData Seeded(ulong seed, ArmySize size) =>
+            new TestCaseData(BattleSimulator.Run(RandomBattle.Create(seed, size))).SetName($"{{m}}({size}, 시드 {seed})");
 
         [Test]
         public void 예시에는_모든_사건_종류가_나온다()
@@ -114,9 +120,11 @@ namespace ChessRogue.View.Tests
                         waiting.Dequeue();
                     Assert.That(actor, Is.EqualTo(waiting.Dequeue()), $"{state.Round}라운드");
                 }
+                // 전멸은 라운드 가운데에서도 끝나지만 판정은 마지막 라운드를 다 마친 뒤에 난다.
+                if (current is RoundStarted || current is BattleEnded { Reason: EndReason.Judged })
+                    Assert.That(waiting.Where(id => state.Units[id].Alive), Is.Empty, $"{state.Round}라운드에 행동하지 않은 말");
                 if (current is RoundStarted round)
                 {
-                    Assert.That(waiting.Where(id => state.Units[id].Alive), Is.Empty, $"{state.Round}라운드에 행동하지 않은 말");
                     Assert.That(round.Round, Is.EqualTo(state.Round + 1));
                     Assert.That(round.Order, Is.EquivalentTo(LivingIds(state)), $"{round.Round}라운드");
                     waiting = new Queue<int>(round.Order);

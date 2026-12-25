@@ -9,7 +9,7 @@ namespace ChessRogue.View
     {
         [SerializeField] private BoardView board;
         [SerializeField] private BattleHud hud;
-        [SerializeField, Tooltip("처음 보여 줄 전투. 같은 시드와 말 수면 늘 같은 전투다")] private ulong seed = 1;
+        [SerializeField, Tooltip("처음 보여 줄 전투. 같은 시드와 말 수면 늘 같은 전투다. 재생 중에 바꾸면 '다른 전투'가 그다음 번호를 보여 준다")] private ulong seed = 1;
         [SerializeField, Tooltip("한쪽 말 수. 재생 중에 바꾸면 다음 전투부터 쓴다")] private ArmySize armySize;
 
         private BattleResult _battle;

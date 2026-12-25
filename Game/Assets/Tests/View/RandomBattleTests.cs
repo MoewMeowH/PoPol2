@@ -15,7 +15,7 @@ namespace ChessRogue.View.Tests
         [Test]
         public void 시드가_다르면_배치가_달라진다([Values] ArmySize size)
         {
-            int different = Enumerable.Range(1, 20).Select(seed => Describe(RandomBattle.Create((ulong)seed, size))).Distinct().Count();
+            int different = Enumerable.Range(1, 20).Select(seed => Placement(RandomBattle.Create((ulong)seed, size))).Distinct().Count();
 
             Assert.That(different, Is.GreaterThan(15));
         }
@@ -40,7 +40,9 @@ namespace ChessRogue.View.Tests
             }
         }
 
-        private static string Describe(BattleSetup setup) =>
-            setup.Seed + ": " + string.Join(", ", setup.Units.Select(unit => $"{unit.Side} {unit.Kind} {unit.Stance} {unit.Cell}"));
+        private static string Describe(BattleSetup setup) => $"{setup.Seed}: {Placement(setup)}";
+
+        private static string Placement(BattleSetup setup) =>
+            string.Join(", ", setup.Units.Select(unit => $"{unit.Side} {unit.Kind} {unit.Stance} {unit.Cell}"));
     }
 }

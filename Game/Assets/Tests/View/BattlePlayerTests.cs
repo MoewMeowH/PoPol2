@@ -39,8 +39,11 @@ namespace ChessRogue.View.Tests
                     AssertSame(player.State, expected, battle, at + " 재생");
 
                     player.Replay();
+                    Assert.That(player.IsPlaying, Is.True, at + " 다시 보기");
+                    Assert.That(Describe(player.State), Is.EqualTo(Describe(new BoardState(battle.Setup))), at + " 다시 보기");
                     yield return null;
                     player.Skip();
+                    Assert.That(player.IsPlaying, Is.False, at + " 건너뛰기");
                     AssertSame(player.State, expected, battle, at + " 건너뛰기");
                 }
             }
