@@ -16,6 +16,8 @@
             <ui:Button name="speed-4" text="4×" />
             <ui:Button name="skip" class="skip" text="건너뛰기" />
             <ui:Button name="replay" text="다시 보기" />
+            <ui:Button name="next" text="다른 전투" />
+            <ui:Label name="seed" class="seed" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

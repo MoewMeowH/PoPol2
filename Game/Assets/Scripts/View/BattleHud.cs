@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace ChessRogue.View
 {
-    /// <summary>전투 화면의 UI: 행동 순서 막대, 알림과 결과, 배속 · 건너뛰기 · 다시 보기.</summary>
+    /// <summary>전투 화면의 UI: 행동 순서 막대, 알림과 결과, 배속 · 건너뛰기 · 다시 보기 · 다른 전투.</summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class BattleHud : MonoBehaviour
     {
@@ -21,10 +21,12 @@ namespace ChessRogue.View
         private Label _banner;
         private Label _result;
         private Button _skip;
+        private Label _seed;
 
         public event Action<int> SpeedChosen;
         public event Action SkipClicked;
         public event Action ReplayClicked;
+        public event Action NextClicked;
 
         private void OnEnable()
         {
@@ -36,8 +38,10 @@ namespace ChessRogue.View
             _banner = root.Q<Label>("banner");
             _result = root.Q<Label>("result");
             _skip = root.Q<Button>("skip");
+            _seed = root.Q<Label>("seed");
             _skip.clicked += () => SkipClicked?.Invoke();
             root.Q<Button>("replay").clicked += () => ReplayClicked?.Invoke();
+            root.Q<Button>("next").clicked += () => NextClicked?.Invoke();
 
             _speedButtons.Clear();
             foreach (int speed in Speeds)
@@ -53,6 +57,11 @@ namespace ChessRogue.View
         {
             for (int i = 0; i < Speeds.Length; i++)
                 _speedButtons[i].EnableInClassList("speed--selected", Speeds[i] == speed);
+        }
+
+        public void ShowSeed(ulong seed)
+        {
+            _seed.text = $"시드 {seed}";
         }
 
         /// <summary>판 상태에 맞춘다. current는 지금 보여 주는 사건이고, 없으면 null.</summary>
