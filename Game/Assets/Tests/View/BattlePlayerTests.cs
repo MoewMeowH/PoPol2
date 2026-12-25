@@ -41,6 +41,7 @@ namespace ChessRogue.View.Tests
                     player.Replay();
                     Assert.That(player.IsPlaying, Is.True, at + " 다시 보기");
                     Assert.That(Describe(player.State), Is.EqualTo(Describe(new BoardState(battle.Setup))), at + " 다시 보기");
+                    Assert.That(CaptureBadges.Shown(), Is.Empty, at + " 다시 보기");
                     yield return null;
                     player.Skip();
                     Assert.That(player.IsPlaying, Is.False, at + " 건너뛰기");
@@ -48,6 +49,33 @@ namespace ChessRogue.View.Tests
                 }
             }
 
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
+        public IEnumerator 잡은_수는_잡는_말이_닿는_순간에_오른다()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+            yield return new EnterPlayMode();
+
+            var player = Object.FindAnyObjectByType<BattlePlayer>();
+            Time.captureDeltaTime = 0.05f;
+            var end = new BattleEnded(Side.Enemy, EndReason.Wipeout, 1);
+            player.Play(new BattleResult(new BattleSetup(8, 8, new[]
+            {
+                new UnitSetup(Side.Player, PieceKind.King, Stance.Guard, new Cell(0, 0)),
+                new UnitSetup(Side.Enemy, PieceKind.Rook, Stance.Assault, new Cell(0, 7)),
+            }, seed: 1), new BattleEvent[] { new Captured(1, 0, new Cell(0, 7), new Cell(0, 0)), end }, end));
+
+            for (int frame = 0; frame < 1000 && player.State.Units[1].Captures == 0; frame++)
+                yield return null;
+            Assert.That(player.State.Units[1].Captures, Is.EqualTo(1));
+            Assert.That(CaptureBadges.Shown(), Is.Empty, "아직 달려가는 중이다");
+
+            for (int frame = 0; frame < 1000 && player.IsPlaying && CaptureBadges.Shown().Length == 0; frame++)
+                yield return null;
+            Assert.That(player.IsPlaying, Is.True, "연출이 끝나기 전에 올라야 한다");
+            Assert.That(CaptureBadges.Shown(), Is.EqualTo(new[] { $"{new Cell(0, 0)} 1" }));
             yield return new ExitPlayMode();
         }
 
@@ -68,9 +96,13 @@ namespace ChessRogue.View.Tests
             IEnumerable<Vector3> shown = Object.FindObjectsByType<UnitView>(FindObjectsSortMode.None).Select(view => view.transform.localPosition);
             IEnumerable<Vector3> living = expected.Units.Where(unit => unit.Alive).Select(unit => new Vector3(unit.Cell.X, 0f, unit.Cell.Y));
             Assert.That(shown, Is.EquivalentTo(living), at + " 화면의 말");
+
+            IEnumerable<string> badges = expected.Units.Where(unit => unit.Alive && unit.Side == Side.Enemy && unit.Captures > 0)
+                .Select(unit => $"{unit.Cell} {unit.Captures}");
+            Assert.That(CaptureBadges.Shown(), Is.EquivalentTo(badges), at + " 잡은 수 배지");
         }
 
         private static string[] Describe(BoardState state) =>
-            state.Units.Select(unit => $"{unit.Side} {unit.Kind} {unit.Cell} {unit.Alive} {unit.HasShield} {unit.Stunned}").ToArray();
+            state.Units.Select(unit => $"{unit.Side} {unit.Kind} {unit.Cell} {unit.Alive} {unit.HasShield} {unit.Stunned} {unit.Captures} {unit.CapturedValue}").ToArray();
     }
 }

@@ -16,11 +16,14 @@ namespace ChessRogue.View
         [SerializeField] private TextMesh stanceLetter;
         [SerializeField, Tooltip("돋보일 때 그림이 커지는 배수")] private float highlightScale = 1.12f;
         [SerializeField] private Transform stunMark;
+        [SerializeField, Tooltip("위쪽 가운데의 잡은 수 배지")] private GameObject captureBadge;
+        [SerializeField] private TextMesh captureCount;
 
         private Quaternion _standeeRest;
         private Vector3 _shieldRest;
         private Vector3 _stunRest;
         private PieceKind? _kind;
+        private int? _captures;
 
         public void Init(Material sideMaterial, Color textColor, Font font)
         {
@@ -49,6 +52,7 @@ namespace ChessRogue.View
             ShowKind(unit.Kind);
             ShowShield(unit.HasShield ? 1f : 0f);
             ShowStun(unit.Stunned ? 1f : 0f);
+            ShowCaptures(unit);
         }
 
         public void ShowStance(Stance stance)
@@ -110,6 +114,18 @@ namespace ChessRogue.View
         {
             stunMark.gameObject.SetActive(amount > 0f);
             stunMark.localScale = _stunRest * amount;
+        }
+
+        /// <summary>누구 때문에 졌는지 보이려는 수라 적 말에만 단다.</summary>
+        public void ShowCaptures(BoardState.Unit unit) => ShowCaptures(unit.Side == Side.Enemy ? unit.Captures : 0);
+
+        public void ShowCaptures(int count)
+        {
+            if (_captures == count)
+                return;
+            _captures = count;
+            captureBadge.SetActive(count > 0);
+            captureCount.text = count.ToString();
         }
 
         private void ShowKind(PieceKind kind)

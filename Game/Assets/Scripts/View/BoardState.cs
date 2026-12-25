@@ -11,12 +11,22 @@ namespace ChessRogue.View
         {
             public Side Side { get; internal set; }
             public PieceKind Kind { get; internal set; }
+
+            /// <summary>승급하기 전, 전투를 시작할 때의 종류.</summary>
+            public PieceKind FirstKind { get; internal set; }
+
             public Cell Cell { get; internal set; }
             public bool Alive { get; internal set; }
             public bool HasShield { get; internal set; }
 
             /// <summary>킹이 잡혀 다음 행동을 쉰다.</summary>
             public bool Stunned { get; internal set; }
+
+            /// <summary>잡은 말의 수. 보호막을 깬 것은 세지 않는다.</summary>
+            public int Captures { get; internal set; }
+
+            /// <summary>잡은 말들의 가치 합.</summary>
+            public int CapturedValue { get; internal set; }
         }
 
         private readonly Unit[] _units;
@@ -43,11 +53,31 @@ namespace ChessRogue.View
                 {
                     Side = unit.Side,
                     Kind = unit.Kind,
+                    FirstKind = unit.Kind,
                     Cell = unit.Cell,
                     Alive = true,
                     HasShield = unit.HasShield,
                 };
             }
+        }
+
+        /// <summary>
+        /// 내 말을 가장 많이 잡은 적. 같으면 잡은 말의 가치 합이 큰 쪽, 그래도 같으면 번호가 앞인 쪽이다.
+        /// 하나만 잡은 적은 진 까닭으로 보기 어려워 짚지 않는다. 없으면 -1.
+        /// </summary>
+        public int TopEnemyCapturer()
+        {
+            int top = -1;
+            for (int i = 0; i < _units.Length; i++)
+            {
+                Unit unit = _units[i];
+                if (unit.Side != Side.Enemy || unit.Captures < 2)
+                    continue;
+                if (top < 0 || unit.Captures > _units[top].Captures
+                    || (unit.Captures == _units[top].Captures && unit.CapturedValue > _units[top].CapturedValue))
+                    top = i;
+            }
+            return top;
         }
 
         public void Apply(BattleEvent battleEvent)
@@ -69,6 +99,8 @@ namespace ChessRogue.View
                 case Captured e:
                     ActingUnit = e.UnitId;
                     _units[e.TargetId].Alive = false;
+                    _units[e.UnitId].Captures++;
+                    _units[e.UnitId].CapturedValue += PieceDef.Of(_units[e.TargetId].Kind).Value;
                     _units[e.UnitId].Cell = e.To;
                     break;
                 case ShieldBroken e:

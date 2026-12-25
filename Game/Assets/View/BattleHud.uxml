@@ -12,11 +12,14 @@
                         <ui:Label name="enemy-count" class="title enemy" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:Label class="goal" text="적을 모두 잡으면 승리" picking-mode="Ignore" />
+                <ui:Label name="goal" class="goal" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="result-card" class="result-card">
                 <ui:Label name="result" class="result" />
-                <ui:Label name="result-detail" class="goal" />
+                <ui:VisualElement>
+                    <ui:Label name="result-detail" class="goal" />
+                    <ui:Label name="result-top" class="goal" />
+                </ui:VisualElement>
                 <ui:Button name="replay" class="button" text="다시 보기" />
                 <ui:Button name="edit" class="button button--main" text="배치 고치기" />
                 <ui:Button name="next" class="button button--main" text="다음 상대" />
