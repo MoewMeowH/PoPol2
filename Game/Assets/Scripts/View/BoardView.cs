@@ -20,7 +20,9 @@ namespace ChessRogue.View
         [SerializeField] private Shader textShader;
         [SerializeField] private float cameraPitch = 60f;
         [SerializeField, Tooltip("판의 긴 변 한 칸마다 카메라가 물러나는 거리")] private float cameraDistancePerCell = 2.4f;
-        [SerializeField, Tooltip("판의 긴 변 한 칸마다 카메라가 보는 곳을 판 가운데에서 옮기는 거리. x는 순서 막대, z는 단추 자리")] private Vector3 cameraOffsetPerCell;
+        [SerializeField, Tooltip("판의 긴 변 한 칸마다 카메라가 보는 곳을 판 가운데에서 옮기는 거리. z는 위쪽 현황과 아래 단추 자리")] private Vector3 cameraOffsetPerCell;
+
+        [SerializeField, Tooltip("끌 때 말을 드는 높이")] private float dragHeight = 0.6f;
 
         private readonly List<UnitView> _units = new List<UnitView>();
         private Font _font;
@@ -64,6 +66,7 @@ namespace ChessRogue.View
                 bool isPlayer = unit.Side == Side.Player;
                 UnitView view = Instantiate(unitPrefab, transform);
                 view.Init(isPlayer ? playerMaterial : enemyMaterial, isPlayer ? playerText : enemyText, _font);
+                view.ShowStance(unit.Stance);
                 _units.Add(view);
             }
 
@@ -78,6 +81,69 @@ namespace ChessRogue.View
         {
             for (int i = 0; i < _units.Count; i++)
                 _units[i].Sync(state.Units[i], Position(state.Units[i].Cell));
+        }
+
+        /// <summary>전투 전 배치를 보인다. 시작하면 킹 보호막을 받을 말에도 방패를 미리 단다.</summary>
+        public void ShowDeployment(BattleSetup setup, BattleBoard battleBoard)
+        {
+            Sync(new BoardState(setup));
+            for (int i = 0; i < _units.Count; i++)
+            {
+                _units[i].ShowStance(setup.Units[i].Stance);
+                if (battleBoard.GetsKingShield(battleBoard.Units[i]))
+                    _units[i].ShowShield(1f);
+            }
+        }
+
+        /// <summary>말 하나를 돋보이게 한다. 없으면 -1.</summary>
+        public void Highlight(int unit)
+        {
+            for (int i = 0; i < _units.Count; i++)
+                _units[i].Highlight(i == unit);
+        }
+
+        /// <summary>끌고 있는 말을 바닥의 이 자리에 든다.</summary>
+        public void Drag(int unit, Vector3 ground)
+        {
+            _units[unit].transform.localPosition = ground + Vector3.up * dragHeight;
+        }
+
+        public Vector3 PositionOf(int unit) => _units[unit].transform.localPosition;
+
+        /// <summary>화면 자리(왼쪽 아래 0 ~ 오른쪽 위 1)에서 판으로 쏘는 광선.</summary>
+        public Ray RayAt(Vector2 viewport) => boardCamera.ViewportPointToRay(viewport);
+
+        /// <summary>광선이 닿는 말. 보이는 그림을 먼저 보고, 없으면 바닥 칸의 말을 찾는다. 없으면 -1.</summary>
+        public int UnitAt(Ray ray)
+        {
+            int nearest = -1;
+            float nearestDistance = float.PositiveInfinity;
+            for (int i = 0; i < _units.Count; i++)
+            {
+                if (_units[i].isActiveAndEnabled && _units[i].Hit(ray, out float distance) && distance < nearestDistance)
+                {
+                    nearest = i;
+                    nearestDistance = distance;
+                }
+            }
+            if (nearest >= 0)
+                return nearest;
+
+            Cell cell = CellAt(GroundAt(ray));
+            // 매 프레임 불리므로 람다로 찾지 않는다.
+            for (int i = 0; i < _units.Count; i++)
+            {
+                if (_units[i].isActiveAndEnabled && CellAt(_units[i].transform.localPosition) == cell)
+                    return i;
+            }
+            return -1;
+        }
+
+        /// <summary>광선이 판 바닥과 만나는 자리. 카메라가 늘 판을 내려다보므로 반드시 만난다.</summary>
+        public Vector3 GroundAt(Ray ray)
+        {
+            new Plane(transform.up, transform.position).Raycast(ray, out float distance);
+            return transform.InverseTransformPoint(ray.GetPoint(distance));
         }
 
         /// <summary>사건의 연출 가운데 t(0~1) 순간을 보여 준다. state는 이 사건까지 적용된 판이다.</summary>
@@ -121,6 +187,8 @@ namespace ChessRogue.View
             }
         }
 
-        private static Vector3 Position(Cell cell) => new Vector3(cell.X, 0f, cell.Y);
+        public static Vector3 Position(Cell cell) => new Vector3(cell.X, 0f, cell.Y);
+
+        public static Cell CellAt(Vector3 position) => new Cell(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
     }
 }

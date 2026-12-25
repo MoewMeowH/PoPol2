@@ -119,6 +119,58 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &212434390
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 212434392}
+  - component: {fileID: 212434391}
+  m_Layer: 0
+  m_Name: Marks
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &212434391
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 212434390}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 490fdbf1764d67e48b453226d0bdef4b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ChessRogue.View::ChessRogue.View.BoardMarks
+  markPrefab: {fileID: 654330588047011026, guid: 7a854769abef7624695c4324fe31f773, type: 3}
+  moveColor: {r: 0.55, g: 0.4, b: 0.85, a: 0.5}
+  captureColor: {r: 0.4, g: 0.15, b: 0.7, a: 0.9}
+  dropColor: {r: 1, g: 1, b: 1, a: 0.75}
+  actingColor: {r: 1, g: 0.8039216, b: 0.36078432, a: 1}
+  trailColor: {r: 1, g: 0.8, b: 0.36, a: 0.6}
+  cellSize: 0.92
+  trailWidth: 0.3
+--- !u!4 &212434392
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 212434390}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -443,6 +495,7 @@ GameObject:
   - component: {fileID: 1411544166}
   - component: {fileID: 1411544165}
   - component: {fileID: 1411544164}
+  - component: {fileID: 1411544167}
   m_Layer: 0
   m_Name: HUD
   m_TagString: Untagged
@@ -500,6 +553,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1411544167
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1411544163}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e95f54f78c6ed54caf9f2d2a4b6d8e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ChessRogue.View::ChessRogue.View.BoardInput
+  board: {fileID: 1422111008}
+  dragThreshold: 10
 --- !u!1 &1422111007
 GameObject:
   m_ObjectHideFlags: 0
@@ -542,7 +609,8 @@ MonoBehaviour:
   textShader: {fileID: 4800000, guid: ce3b56ac19ea6204db3a3a40851953ea, type: 3}
   cameraPitch: 60
   cameraDistancePerCell: 2.4
-  cameraOffsetPerCell: {x: 0.0625, y: 0, z: -0.04375}
+  cameraOffsetPerCell: {x: 0, y: 0, z: -0.025}
+  dragHeight: 0.6
 --- !u!4 &1422111009
 Transform:
   m_ObjectHideFlags: 0
@@ -568,6 +636,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1812948890}
   - component: {fileID: 1812948889}
+  - component: {fileID: 1812948891}
   m_Layer: 0
   m_Name: Battle
   m_TagString: Untagged
@@ -589,8 +658,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ChessRogue.View::ChessRogue.View.BattlePlayer
   board: {fileID: 1422111008}
   hud: {fileID: 1411544164}
-  seed: 1
-  armySize: 0
+  marks: {fileID: 212434391}
 --- !u!4 &1812948890
 Transform:
   m_ObjectHideFlags: 0
@@ -606,6 +674,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1812948891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1812948888}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 000f09ec457f1dd42908cd4bef3f5d17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ChessRogue.View::ChessRogue.View.EncounterFlow
+  board: {fileID: 1422111008}
+  marks: {fileID: 212434391}
+  hud: {fileID: 1411544164}
+  input: {fileID: 1411544167}
+  player: {fileID: 1812948889}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -616,3 +701,4 @@ SceneRoots:
   - {fileID: 1422111009}
   - {fileID: 1411544166}
   - {fileID: 1812948890}
+  - {fileID: 212434392}

@@ -1,23 +1,56 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="BattleHud.uss" />
     <ui:VisualElement class="screen" picking-mode="Ignore">
+        <ui:VisualElement name="board-input" class="board-input" />
         <ui:VisualElement class="top" picking-mode="Ignore">
+            <ui:VisualElement name="status" class="status" picking-mode="Ignore">
+                <ui:VisualElement class="status-line" picking-mode="Ignore">
+                    <ui:Label name="title" class="title" picking-mode="Ignore" />
+                    <ui:VisualElement name="counts" class="status-line counts" picking-mode="Ignore">
+                        <ui:Label name="player-count" class="title player" picking-mode="Ignore" />
+                        <ui:Label text=":" class="title" picking-mode="Ignore" />
+                        <ui:Label name="enemy-count" class="title enemy" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label class="goal" text="적을 모두 잡으면 승리" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="result-card" class="result-card">
+                <ui:Label name="result" class="result" />
+                <ui:Label name="result-detail" class="goal" />
+                <ui:Button name="replay" class="button" text="다시 보기" />
+                <ui:Button name="edit" class="button button--main" text="배치 고치기" />
+                <ui:Button name="next" class="button button--main" text="다음 상대" />
+            </ui:VisualElement>
             <ui:Label name="banner" class="banner" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:Label name="result" class="result" picking-mode="Ignore" />
         <ui:VisualElement class="order-panel">
-            <ui:Label name="round" class="round" />
+            <ui:Label class="order-title" text="행동 순서" />
+            <ui:Label name="first-side" class="goal" />
             <ui:Label name="all-out" class="all-out" text="모두 돌격 중" />
-            <ui:VisualElement name="order" />
+            <ui:VisualElement name="order" class="order" />
         </ui:VisualElement>
-        <ui:VisualElement class="controls" picking-mode="Ignore">
-            <ui:Button name="speed-1" text="1×" />
-            <ui:Button name="speed-2" text="2×" />
-            <ui:Button name="speed-4" text="4×" />
-            <ui:Button name="skip" class="skip" text="건너뛰기" />
-            <ui:Button name="replay" text="다시 보기" />
-            <ui:Button name="next" text="다른 전투" />
-            <ui:Label name="seed" class="seed" picking-mode="Ignore" />
+        <ui:VisualElement name="deploy-controls" class="controls" picking-mode="Ignore">
+            <ui:Button name="start" class="button button--main" text="전투 시작" />
+        </ui:VisualElement>
+        <ui:VisualElement name="battle-controls" class="controls" picking-mode="Ignore">
+            <ui:Button name="speed-1" class="button" text="1×" />
+            <ui:Button name="speed-2" class="button" text="2×" />
+            <ui:Button name="speed-4" class="button" text="4×" />
+            <ui:Button name="skip" class="button skip" text="건너뛰기" />
+        </ui:VisualElement>
+        <ui:VisualElement name="stance-menu" class="stance-menu">
+            <ui:Button name="stance-assault" class="button stance" text="◆ 돌격" />
+            <ui:Button name="stance-guard" class="button stance" text="■ 수비" />
+            <ui:Button name="stance-escort" class="button stance" text="● 호위" />
+        </ui:VisualElement>
+        <ui:VisualElement name="cleared" class="cleared">
+            <ui:VisualElement class="cleared-card">
+                <ui:Label class="cleared-title" text="모든 상대를 이겼다!" />
+                <ui:VisualElement class="status-line">
+                    <ui:Button name="cleared-replay" class="button" text="마지막 전투 다시 보기" />
+                    <ui:Button name="restart" class="button button--main" text="처음부터" />
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

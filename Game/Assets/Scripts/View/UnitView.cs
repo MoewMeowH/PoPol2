@@ -10,7 +10,11 @@ namespace ChessRogue.View
         [SerializeField] private Renderer[] sideColored;
         [SerializeField] private TextMesh symbol;
         [SerializeField] private TextMesh pieceName;
-        [SerializeField] private Transform shield;
+        [SerializeField, Tooltip("마우스로 집을 그림. 크기 1짜리 상자를 늘린 것")] private Transform card;
+        [SerializeField, Tooltip("위쪽 방패 배지")] private Transform shield;
+        [SerializeField, Tooltip("성향 배지 모양. 돌격 · 수비 · 호위 차례")] private GameObject[] stanceShapes;
+        [SerializeField] private TextMesh stanceLetter;
+        [SerializeField, Tooltip("돋보일 때 그림이 커지는 배수")] private float highlightScale = 1.12f;
         [SerializeField] private Transform stunMark;
 
         private Quaternion _standeeRest;
@@ -45,6 +49,27 @@ namespace ChessRogue.View
             ShowKind(unit.Kind);
             ShowShield(unit.HasShield ? 1f : 0f);
             ShowStun(unit.Stunned ? 1f : 0f);
+        }
+
+        public void ShowStance(Stance stance)
+        {
+            for (int i = 0; i < stanceShapes.Length; i++)
+                stanceShapes[i].SetActive(i == (int)stance);
+            stanceLetter.text = PieceLabels.Name(stance).Substring(0, 1);
+        }
+
+        public void Highlight(bool on)
+        {
+            standee.localScale = Vector3.one * (on ? highlightScale : 1f);
+        }
+
+        /// <summary>광선이 그림에 닿는가. distance는 광선이 시작한 곳에서의 거리.</summary>
+        public bool Hit(Ray ray, out float distance)
+        {
+            var local = new Ray(card.InverseTransformPoint(ray.origin), card.InverseTransformVector(ray.direction));
+            bool hit = new Bounds(Vector3.zero, Vector3.one).IntersectRay(local, out float localDistance);
+            distance = Vector3.Distance(ray.origin, card.TransformPoint(local.GetPoint(localDistance)));
+            return hit;
         }
 
         public void Hop(Vector3 from, Vector3 to, float height, float t)

@@ -91,6 +91,8 @@ namespace ChessRogue.View
                     break;
                 case AllOutStarted _:
                     AllOut = true;
+                    // 라운드 사이에 나오므로 아무의 차례도 아니다.
+                    ActingUnit = -1;
                     break;
                 case BattleEnded e:
                     End = e;

@@ -9,8 +9,7 @@ namespace ChessRogue.View
     {
         [SerializeField] private BoardView board;
         [SerializeField] private BattleHud hud;
-        [SerializeField, Tooltip("처음 보여 줄 전투. 같은 시드와 말 수면 늘 같은 전투다. 재생 중에 바꾸면 '다른 전투'가 그다음 번호를 보여 준다")] private ulong seed = 1;
-        [SerializeField, Tooltip("한쪽 말 수. 재생 중에 바꾸면 다음 전투부터 쓴다")] private ArmySize armySize;
+        [SerializeField] private BoardMarks marks;
 
         private BattleResult _battle;
         private BoardState _state;
@@ -22,12 +21,14 @@ namespace ChessRogue.View
         public BoardState State => _state;
         public bool IsPlaying { get; private set; }
 
+        /// <summary>새 전투를 틀었다.</summary>
+        public event Action Started;
+
         private void OnEnable()
         {
             hud.SpeedChosen += SetSpeed;
             hud.SkipClicked += Skip;
             hud.ReplayClicked += Replay;
-            hud.NextClicked += PlayNext;
         }
 
         private void OnDisable()
@@ -35,32 +36,32 @@ namespace ChessRogue.View
             hud.SpeedChosen -= SetSpeed;
             hud.SkipClicked -= Skip;
             hud.ReplayClicked -= Replay;
-            hud.NextClicked -= PlayNext;
         }
 
         private void Start()
         {
             SetSpeed(_speed);
-            PlaySeed();
-        }
-
-        private void PlayNext()
-        {
-            seed++;
-            PlaySeed();
-        }
-
-        private void PlaySeed()
-        {
-            hud.ShowSeed(seed);
-            Play(BattleSimulator.Run(RandomBattle.Create(seed, armySize)));
         }
 
         public void Play(BattleResult battle)
         {
             _battle = battle;
             board.Build(battle.Setup);
+            Started?.Invoke();
             Replay();
+        }
+
+        /// <summary>재생을 그만두고 차례 표시를 지운다.</summary>
+        public void Stop()
+        {
+            IsPlaying = false;
+            marks.ShowTurn(null, _state);
+        }
+
+        /// <summary>UI가 새로 만들어졌을 때 지금 모습으로 다시 채운다.</summary>
+        public void Redraw()
+        {
+            hud.Refresh(_state, _current);
         }
 
         public void Replay()
@@ -105,6 +106,7 @@ namespace ChessRogue.View
                 _current = _battle.Events[_next++];
                 board.Sync(_state);
                 _state.Apply(_current);
+                marks.ShowTurn(_current, _state);
                 hud.Refresh(_state, _current);
             }
             board.Show(_current, _state, _elapsed / Duration(_current));
@@ -120,6 +122,7 @@ namespace ChessRogue.View
         private void Sync()
         {
             board.Sync(_state);
+            marks.ShowTurn(_current, _state);
             hud.Refresh(_state, _current);
         }
 
