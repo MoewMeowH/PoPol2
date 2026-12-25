@@ -82,7 +82,7 @@ namespace ChessRogue.View
         }
 
         /// <summary>방금 싸운 배치 그대로 돌아온다.</summary>
-        public void EditDeployment()
+        private void EditDeployment()
         {
             _lastBattle = player.State;
             StartDeployment();

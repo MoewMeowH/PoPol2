@@ -52,6 +52,33 @@ namespace ChessRogue.View.Tests
             yield return new ExitPlayMode();
         }
 
+        [UnityTest]
+        public IEnumerator 잡은_수는_잡는_말이_닿는_순간에_오른다()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+            yield return new EnterPlayMode();
+
+            var player = Object.FindAnyObjectByType<BattlePlayer>();
+            Time.captureDeltaTime = 0.05f;
+            var end = new BattleEnded(Side.Enemy, EndReason.Wipeout, 1);
+            player.Play(new BattleResult(new BattleSetup(8, 8, new[]
+            {
+                new UnitSetup(Side.Player, PieceKind.King, Stance.Guard, new Cell(0, 0)),
+                new UnitSetup(Side.Enemy, PieceKind.Rook, Stance.Assault, new Cell(0, 7)),
+            }, seed: 1), new BattleEvent[] { new Captured(1, 0, new Cell(0, 7), new Cell(0, 0)), end }, end));
+
+            for (int frame = 0; frame < 1000 && player.State.Units[1].Captures == 0; frame++)
+                yield return null;
+            Assert.That(player.State.Units[1].Captures, Is.EqualTo(1));
+            Assert.That(CaptureBadges.Shown(), Is.Empty, "아직 달려가는 중이다");
+
+            for (int frame = 0; frame < 1000 && player.IsPlaying && CaptureBadges.Shown().Length == 0; frame++)
+                yield return null;
+            Assert.That(player.IsPlaying, Is.True, "연출이 끝나기 전에 올라야 한다");
+            Assert.That(CaptureBadges.Shown(), Is.EqualTo(new[] { $"{new Cell(0, 0)} 1" }));
+            yield return new ExitPlayMode();
+        }
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
