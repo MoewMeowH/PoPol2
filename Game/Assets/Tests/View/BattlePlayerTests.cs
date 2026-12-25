@@ -41,6 +41,7 @@ namespace ChessRogue.View.Tests
                     player.Replay();
                     Assert.That(player.IsPlaying, Is.True, at + " 다시 보기");
                     Assert.That(Describe(player.State), Is.EqualTo(Describe(new BoardState(battle.Setup))), at + " 다시 보기");
+                    Assert.That(CaptureBadges.Shown(), Is.Empty, at + " 다시 보기");
                     yield return null;
                     player.Skip();
                     Assert.That(player.IsPlaying, Is.False, at + " 건너뛰기");
@@ -68,9 +69,13 @@ namespace ChessRogue.View.Tests
             IEnumerable<Vector3> shown = Object.FindObjectsByType<UnitView>(FindObjectsSortMode.None).Select(view => view.transform.localPosition);
             IEnumerable<Vector3> living = expected.Units.Where(unit => unit.Alive).Select(unit => new Vector3(unit.Cell.X, 0f, unit.Cell.Y));
             Assert.That(shown, Is.EquivalentTo(living), at + " 화면의 말");
+
+            IEnumerable<string> badges = expected.Units.Where(unit => unit.Alive && unit.Side == Side.Enemy && unit.Captures > 0)
+                .Select(unit => $"{unit.Cell} {unit.Captures}");
+            Assert.That(CaptureBadges.Shown(), Is.EquivalentTo(badges), at + " 잡은 수 배지");
         }
 
         private static string[] Describe(BoardState state) =>
-            state.Units.Select(unit => $"{unit.Side} {unit.Kind} {unit.Cell} {unit.Alive} {unit.HasShield} {unit.Stunned}").ToArray();
+            state.Units.Select(unit => $"{unit.Side} {unit.Kind} {unit.Cell} {unit.Alive} {unit.HasShield} {unit.Stunned} {unit.Captures} {unit.CapturedValue}").ToArray();
     }
 }

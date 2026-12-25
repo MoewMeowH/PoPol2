@@ -95,6 +95,8 @@ namespace ChessRogue.View
             }
         }
 
+        public void ShowCaptures(int unit, int count) => _units[unit].ShowCaptures(count);
+
         /// <summary>말 하나를 돋보이게 한다. 없으면 -1.</summary>
         public void Highlight(int unit)
         {
@@ -159,6 +161,8 @@ namespace ChessRogue.View
                     break;
                 case Captured e:
                     _units[e.UnitId].Hop(Position(e.From), Position(e.To), 1f, Mathf.InverseLerp(0f, 0.55f, t));
+                    if (t >= 0.55f)
+                        _units[e.UnitId].ShowCaptures(state.Units[e.UnitId]);
                     _units[e.TargetId].Fall(Position(e.To), Mathf.InverseLerp(0.4f, 1f, t));
                     break;
                 case ShieldBroken e:

@@ -17,6 +17,7 @@ namespace ChessRogue.View
         private IReadOnlyList<Encounter> _encounters;
         private IReadOnlyList<int> _firstOrder;
         private BattleBoard _deployedBoard;
+        private BoardState _lastBattle;
         private int _hoveredOnBoard = -1;
         private int _hoveredRow = -1;
         private int _menuUnit = -1;
@@ -83,6 +84,12 @@ namespace ChessRogue.View
         /// <summary>방금 싸운 배치 그대로 돌아온다.</summary>
         public void EditDeployment()
         {
+            _lastBattle = player.State;
+            StartDeployment();
+        }
+
+        private void StartDeployment()
+        {
             player.Stop();
             IsDeploying = true;
             _hoveredOnBoard = -1;
@@ -103,7 +110,8 @@ namespace ChessRogue.View
             // 첫 라운드 순서는 자리와 성향에 상관없어 한 번만 구한다.
             BattleResult battle = BattleSimulator.Run(Deployment.ToSetup());
             _firstOrder = battle.Events.OfType<RoundStarted>().First().Order;
-            EditDeployment();
+            _lastBattle = null;
+            StartDeployment();
         }
 
         private void RefreshDeployment()
@@ -111,10 +119,15 @@ namespace ChessRogue.View
             BattleSetup setup = Deployment.ToSetup();
             _deployedBoard = new BattleBoard(setup);
             board.ShowDeployment(setup, _deployedBoard);
+            // 배치를 고쳐도 적의 번호는 그대로라 지난 전투의 번호로 짚을 수 있다.
+            int top = _lastBattle?.TopEnemyCapturer() ?? -1;
+            BoardState.Unit topEnemy = top >= 0 ? _lastBattle.Units[top] : null;
+            if (topEnemy != null)
+                board.ShowCaptures(top, topEnemy.Captures);
             Encounter encounter = _encounters[Index];
             hud.ShowDeployment(
                 $"상대 {Index + 1} / {_encounters.Count} · {encounter.Name}",
-                new BoardState(setup), _firstOrder, BattleSimulator.FirstSide(encounter.Seed));
+                new BoardState(setup), _firstOrder, BattleSimulator.FirstSide(encounter.Seed), topEnemy);
             marks.ShowDrop(null);
             CloseMenu();
             RefreshHighlight();

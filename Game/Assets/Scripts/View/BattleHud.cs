@@ -12,6 +12,7 @@ namespace ChessRogue.View
     public sealed class BattleHud : MonoBehaviour
     {
         private const float MenuGap = 16f;
+        private const string Goal = "적을 모두 잡으면 승리";
 
         private static readonly int[] Speeds = { 1, 2, 4 };
         private static readonly Stance[] Stances = { Stance.Assault, Stance.Guard, Stance.Escort };
@@ -27,12 +28,14 @@ namespace ChessRogue.View
         private VisualElement _root;
         private VisualElement _status;
         private Label _title;
+        private Label _goal;
         private VisualElement _counts;
         private Label _playerCount;
         private Label _enemyCount;
         private VisualElement _resultCard;
         private Label _result;
         private Label _resultDetail;
+        private Label _resultTop;
         private Button _edit;
         private Button _next;
         private Label _banner;
@@ -68,12 +71,14 @@ namespace ChessRogue.View
             _root = GetComponent<UIDocument>().rootVisualElement;
             _status = _root.Q("status");
             _title = _root.Q<Label>("title");
+            _goal = _root.Q<Label>("goal");
             _counts = _root.Q("counts");
             _playerCount = _root.Q<Label>("player-count");
             _enemyCount = _root.Q<Label>("enemy-count");
             _resultCard = _root.Q("result-card");
             _result = _root.Q<Label>("result");
             _resultDetail = _root.Q<Label>("result-detail");
+            _resultTop = _root.Q<Label>("result-top");
             _edit = _root.Q<Button>("edit");
             _next = _root.Q<Button>("next");
             _banner = _root.Q<Label>("banner");
@@ -131,11 +136,14 @@ namespace ChessRogue.View
                 _speedButtons[i].EnableInClassList("speed--selected", Speeds[i] == speed);
         }
 
-        /// <summary>전투 전 배치 화면. order는 첫 라운드의 행동 순서다.</summary>
-        public void ShowDeployment(string title, BoardState state, IReadOnlyList<int> order, Side firstSide)
+        /// <summary>전투 전 배치 화면. order는 첫 라운드의 행동 순서, topEnemy는 지난 전투에서 내 말을 가장 많이 잡은 적(없으면 null)이다.</summary>
+        public void ShowDeployment(string title, BoardState state, IReadOnlyList<int> order, Side firstSide, BoardState.Unit topEnemy)
         {
             ShowPhase(isDeploying: true);
             _title.text = title;
+            _goal.text = topEnemy == null
+                ? Goal
+                : $"지난번 {PieceLabels.WithSubjectParticle(PieceLabels.Name(topEnemy))} 내 말 {topEnemy.Captures}개를 잡음";
             _firstSide.text = $"같은 속도면 {SideName(firstSide)} 먼저";
             RefreshOrder(state, order, -1);
         }
@@ -144,6 +152,7 @@ namespace ChessRogue.View
         public void Refresh(BoardState state, BattleEvent current)
         {
             ShowPhase(isDeploying: false);
+            _goal.text = Goal;
             _title.text = state.Round == 0 ? "전투 준비" : $"{state.Round}라운드";
             _playerCount.text = $"{SideName(Side.Player)} {CountAlive(state, Side.Player)}";
             _enemyCount.text = $"{SideName(Side.Enemy)} {CountAlive(state, Side.Enemy)}";
@@ -154,7 +163,7 @@ namespace ChessRogue.View
             SetVisible(_status, _banner.text.Length == 0);
             RefreshOrder(state, state.Order, state.ActingUnit);
             if (state.End != null)
-                ShowResult(state.End);
+                ShowResult(state);
         }
 
         public void HighlightRow(int unit)
@@ -199,8 +208,9 @@ namespace ChessRogue.View
             }
         }
 
-        private void ShowResult(BattleEnded end)
+        private void ShowResult(BoardState state)
         {
+            BattleEnded end = state.End;
             bool isWon = end.Winner == Side.Player;
             bool isCleared = isWon && IsLastEncounter;
             SetVisible(_status, false);
@@ -214,6 +224,10 @@ namespace ChessRogue.View
                 _ => "무승부",
             };
             _resultDetail.text = $"{(end.Reason == EndReason.Wipeout ? "전멸" : "판정")} · {end.Rounds}라운드";
+            int top = isWon ? -1 : state.TopEnemyCapturer();
+            SetVisible(_resultTop, top >= 0);
+            if (top >= 0)
+                _resultTop.text = $"가장 많이 잡은 적: {PieceLabels.Name(state.Units[top])} · 내 말 {state.Units[top].Captures}개";
             SetVisible(_edit, !isWon);
             SetVisible(_next, isWon);
         }

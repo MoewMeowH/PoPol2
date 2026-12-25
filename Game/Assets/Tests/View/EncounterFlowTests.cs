@@ -111,6 +111,85 @@ namespace ChessRogue.View.Tests
         }
 
         [UnityTest]
+        public IEnumerator 지면_가장_많이_잡은_적을_짚고_배치를_고쳐도_남다가_다음_상대에서_사라진다()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+            yield return new EnterPlayMode();
+            yield return null;
+            Find();
+            Encounter encounter = Mirror(Side.Player);
+            _flow.Begin(new[] { encounter, Easy });
+            // 앞 상대의 말은 프레임 끝에 사라진다.
+            yield return null;
+            string goal = _ui.Q<Label>("goal").text;
+            Assert.That(CaptureBadges.Shown(), Is.Empty);
+
+            // 0~2번이 내 킹 · 폰 · 룩, 3~5번이 적 킹 · 폰 · 룩이다.
+            Play(new BattleEvent[]
+            {
+                new Captured(4, 1, new Cell(3, 6), new Cell(4, 1)),
+                new Captured(4, 2, new Cell(4, 1), new Cell(5, 0)),
+                new Promoted(4, PieceKind.Queen),
+                new Captured(5, 0, new Cell(7, 7), new Cell(4, 0)),
+            }, Side.Enemy);
+            Click("skip");
+            yield return null;
+            Assert.That(_ui.Q<Label>("result-top").text, Is.EqualTo("가장 많이 잡은 적: 퀸이 된 폰 · 내 말 2개"));
+            Assert.That(IsShown("result-top"), Is.True);
+            Assert.That(CaptureBadges.Shown(), Is.EquivalentTo(new[] { $"{new Cell(5, 0)} 2", $"{new Cell(4, 0)} 1" }));
+
+            Click("edit");
+            yield return null;
+            AssertBlamed();
+            Drag(_flow.Deployment.Army[2].Cell, new Cell(0, 0));
+            Assert.That(_flow.Deployment.Army[2].Cell, Is.EqualTo(new Cell(0, 0)));
+            AssertBlamed();
+            Press(new Cell(0, 0));
+            Release(new Cell(0, 0));
+            Click("stance-escort");
+            AssertBlamed();
+            var hud = Object.FindAnyObjectByType<BattleHud>();
+            hud.gameObject.SetActive(false);
+            hud.gameObject.SetActive(true);
+            _ui = hud.GetComponent<UIDocument>().rootVisualElement;
+            AssertBlamed();
+
+            // 짚을 적이 없는 판을 새로 지면 지난 표시가 남지 않는다.
+            Play(new BattleEvent[] { new Captured(5, 0, new Cell(7, 7), new Cell(4, 0)) }, null);
+            Assert.That(_ui.Q<Label>("goal").text, Is.EqualTo(goal), "전투 중에는 지난 전투를 말하지 않는다");
+            Click("skip");
+            yield return null;
+            Assert.That(IsShown("result-top"), Is.False);
+            Click("edit");
+            yield return null;
+            Assert.That(CaptureBadges.Shown(), Is.Empty);
+            Assert.That(_ui.Q<Label>("goal").text, Is.EqualTo(goal));
+
+            var twice = new BattleEvent[]
+            {
+                new Captured(4, 1, new Cell(3, 6), new Cell(4, 1)),
+                new Captured(4, 2, new Cell(4, 1), new Cell(5, 0)),
+            };
+            Play(twice, null);
+            Click("skip");
+            yield return null;
+            Assert.That(IsShown("result-top"), Is.True, "비겨도 짚는다");
+            Click("edit");
+            yield return null;
+            Assert.That(CaptureBadges.Shown(), Is.Not.Empty);
+
+            Play(twice, Side.Player);
+            Click("skip");
+            yield return null;
+            Assert.That(IsShown("result-top"), Is.False, "이기면 짚지 않는다");
+            Click("next");
+            yield return null;
+            Assert.That(CaptureBadges.Shown(), Is.Empty);
+            Assert.That(_ui.Q<Label>("goal").text, Is.EqualTo(goal));
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
         public IEnumerator 마우스로_옮기고_자리를_바꾸고_성향을_정한다()
         {
             EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
@@ -280,6 +359,19 @@ namespace ChessRogue.View.Tests
             _flow = Object.FindAnyObjectByType<EncounterFlow>();
             _player = Object.FindAnyObjectByType<BattlePlayer>();
             _ui = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        }
+
+        private void Play(BattleEvent[] events, Side? winner)
+        {
+            var end = new BattleEnded(winner, EndReason.Wipeout, 1);
+            _player.Play(new BattleResult(_flow.Deployment.ToSetup(), events.Append(end).ToArray(), end));
+        }
+
+        // 표시는 지난 전투에서 움직인 칸이 아니라 그 적이 처음 서 있는 칸에 달린다.
+        private void AssertBlamed()
+        {
+            Assert.That(CaptureBadges.Shown(), Is.EqualTo(new[] { $"{new Cell(3, 6)} 2" }));
+            Assert.That(_ui.Q<Label>("goal").text, Is.EqualTo("지난번 퀸이 된 폰이 내 말 2개를 잡음"));
         }
 
         // 지역 변수를 잡는 람다는 재생 모드로 들어갈 때 사라져 필드로 센다.
