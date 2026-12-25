@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="BattleHud.uss" />
+    <ui:VisualElement class="screen" picking-mode="Ignore">
+        <ui:VisualElement class="top" picking-mode="Ignore">
+            <ui:Label name="banner" class="banner" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label name="result" class="result" picking-mode="Ignore" />
+        <ui:VisualElement class="order-panel">
+            <ui:Label name="round" class="round" />
+            <ui:Label name="all-out" class="all-out" text="모두 돌격 중" />
+            <ui:VisualElement name="order" />
+        </ui:VisualElement>
+        <ui:VisualElement class="controls" picking-mode="Ignore">
+            <ui:Button name="speed-1" text="1×" />
+            <ui:Button name="speed-2" text="2×" />
+            <ui:Button name="speed-4" text="4×" />
+            <ui:Button name="skip" class="skip" text="건너뛰기" />
+            <ui:Button name="replay" text="다시 보기" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

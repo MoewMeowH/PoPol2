@@ -1,0 +1,130 @@
+:root {
+    --panel: rgba(255, 252, 244, 0.94);
+    --ink: rgb(62, 52, 44);
+    --player: rgb(38, 98, 190);
+    --enemy: rgb(196, 58, 48);
+    --accent: rgb(255, 205, 92);
+}
+
+.screen {
+    flex-grow: 1;
+    color: var(--ink);
+}
+
+.order-panel {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    width: 280px;
+    padding: 16px;
+    background-color: var(--panel);
+    border-radius: 16px;
+}
+
+.round {
+    font-size: 34px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+
+.all-out {
+    font-size: 22px;
+    padding: 4px 10px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    color: white;
+    background-color: var(--enemy);
+    -unity-text-align: middle-center;
+}
+
+.order-row {
+    height: 38px;
+    font-size: 22px;
+    padding: 0 10px;
+    margin: 0 0 3px 0;
+    -unity-text-align: middle-left;
+    border-radius: 8px;
+    border-left-width: 8px;
+}
+
+.order-row--player {
+    color: var(--player);
+    border-left-color: var(--player);
+}
+
+.order-row--enemy {
+    color: var(--enemy);
+    border-left-color: var(--enemy);
+}
+
+.order-row--done {
+    opacity: 0.4;
+}
+
+.order-row--acting {
+    background-color: var(--accent);
+    -unity-font-style: bold;
+}
+
+.top {
+    position: absolute;
+    top: 24px;
+    left: 320px;
+    right: 320px;
+    align-items: center;
+}
+
+.banner {
+    font-size: 44px;
+    -unity-font-style: bold;
+    padding: 8px 32px;
+    border-radius: 16px;
+    background-color: var(--accent);
+}
+
+.result {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    width: 300px;
+    font-size: 72px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    padding: 12px;
+    border-radius: 20px;
+    background-color: var(--panel);
+}
+
+.controls {
+    position: absolute;
+    bottom: 20px;
+    left: 0;
+    right: 0;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.controls Button {
+    font-size: 26px;
+    height: 56px;
+    min-width: 88px;
+    margin: 0 6px;
+    padding: 0 20px;
+    border-width: 0;
+    border-radius: 12px;
+    color: var(--ink);
+    background-color: var(--panel);
+}
+
+.controls Button:hover {
+    background-color: rgb(255, 236, 190);
+}
+
+.controls Button:active,
+.controls .speed--selected {
+    background-color: var(--accent);
+}
+
+.controls .skip {
+    margin-left: 28px;
+}
