@@ -62,6 +62,13 @@ namespace ChessRogue.Rules.Battle
             return null;
         }
 
+        /// <summary>전투를 시작하면 킹 둘레라서 보호막을 받는가. 이미 보호막이 있으면 받지 않는다.</summary>
+        public bool GetsKingShield(BattleUnit unit)
+        {
+            var king = FindKing(unit.Side);
+            return king != null && king != unit && !unit.HasShield && Distance(unit.Cell, king.Cell) == 1;
+        }
+
         /// <summary>갈 수 있는 칸. 적이 있는 칸은 잡기(보호막이 있으면 깨기)다.</summary>
         public List<Cell> GetMoves(BattleUnit unit)
         {

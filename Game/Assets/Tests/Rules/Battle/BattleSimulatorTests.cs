@@ -41,6 +41,16 @@ namespace ChessRogue.Rules.Tests.Battle
         }
 
         [Test]
+        public void FirstSide_MatchesFirstRoundOrder()
+        {
+            for (ulong seed = 0; seed < 32; seed++)
+            {
+                var order = Orders(Run(seed, Player(Pawn, 0, 1), Enemy(Pawn, 7, 6)))[0];
+                Assert.AreEqual(order[0] == 0 ? Side.Player : Side.Enemy, BattleSimulator.FirstSide(seed), $"시드 {seed}");
+            }
+        }
+
+        [Test]
         public void UnitCapturedBeforeItsTurn_IsSkipped()
         {
             var result = Run(1, Player(Knight, 0, 0, Assault), Enemy(Rook, 1, 2), Enemy(Pawn, 7, 6));
@@ -73,6 +83,19 @@ namespace ChessRogue.Rules.Tests.Battle
                 Player(King, 3, 0), Player(Pawn, 2, 1), Player(Pawn, 4, 1, shield: true), Player(Rook, 5, 0),
                 Enemy(Pawn, 3, 1), Enemy(Pawn, 7, 6));
             Assert.AreEqual("ShieldGranted 1", Text(result.Events.TakeWhile(e => !(e is RoundStarted))));
+        }
+
+        [Test]
+        public void GetsKingShield_MatchesShieldGrantedEvents()
+        {
+            for (ulong seed = 0; seed < 50; seed++)
+            {
+                var units = RandomArmies(seed, FullArmy);
+                var board = Board(units);
+                CollectionAssert.AreEqual(
+                    Run(seed, units).Events.OfType<ShieldGranted>().Select(e => e.UnitId),
+                    board.Units.Where(board.GetsKingShield).Select(u => u.Id), $"배치 시드 {seed}");
+            }
         }
 
         // ---- 킹 잡힘

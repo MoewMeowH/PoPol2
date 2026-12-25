@@ -7,6 +7,10 @@ namespace ChessRogue.Rules.Battle
     {
         public static BattleResult Run(BattleSetup setup) => new Battle(setup).Run();
 
+        /// <summary>첫 라운드에 같은 속도끼리 먼저 움직이는 쪽. 그 뒤로는 라운드마다 바뀐다.</summary>
+        public static Side FirstSide(ulong seed) =>
+            new DeterministicRng(seed).Next(2) == 0 ? Side.Player : Side.Enemy;
+
         sealed class Battle
         {
             readonly BattleSetup _setup;
@@ -25,7 +29,7 @@ namespace ChessRogue.Rules.Battle
 
             public BattleResult Run()
             {
-                var firstSide = new DeterministicRng(_setup.Seed).Next(2) == 0 ? Side.Player : Side.Enemy;
+                var firstSide = FirstSide(_setup.Seed);
                 GrantKingShields();
 
                 for (_round = 1; _round <= BattleRules.RoundLimit; _round++)
@@ -56,8 +60,7 @@ namespace ChessRogue.Rules.Battle
             {
                 foreach (var unit in _board.Units)
                 {
-                    var king = _board.FindKing(unit.Side);
-                    if (king == null || king == unit || unit.HasShield || BattleBoard.Distance(unit.Cell, king.Cell) != 1)
+                    if (!_board.GetsKingShield(unit))
                         continue;
                     unit.HasShield = true;
                     _events.Add(new ShieldGranted(unit.Id));

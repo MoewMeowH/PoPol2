@@ -73,6 +73,15 @@ namespace ChessRogue.Rules.Tests.Battle
             Assert.AreEqual("22 32 33", Moves(Player(Pawn, 3, 1), Enemy(Pawn, 2, 2), Player(Pawn, 4, 2)));
 
         [Test]
+        public void GetsKingShield_OnlyForUnshieldedAlliesAroundKing()
+        {
+            var board = Board(
+                Player(King, 3, 0), Player(Pawn, 2, 1), Player(Pawn, 4, 1, shield: true), Player(Rook, 5, 0),
+                Enemy(Pawn, 3, 1), Enemy(Pawn, 7, 6));
+            CollectionAssert.AreEqual(new[] { 1 }, board.Units.Where(board.GetsKingShield).Select(u => u.Id));
+        }
+
+        [Test]
         public void IsLosingAt_ComparesAttackersAndGuards()
         {
             var rook = Player(Rook, 0, 0);

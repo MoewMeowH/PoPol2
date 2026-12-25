@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using static ChessRogue.Rules.Battle.PieceKind;
+
+namespace ChessRogue.Rules.Battle
+{
+    /// <summary>차례로 싸우는 상대 목록. 판은 8×8이고 적은 위 두 줄에 선다.</summary>
+    public static class Encounters
+    {
+        // BattleSimulator.FirstSide가 Player인 시드
+        const ulong PlayerFirst = 2;
+
+        public static IReadOnlyList<Encounter> All { get; } = new[]
+        {
+            Create("폰 무리", PlayerFirst,
+                ".  .  .  Kg .  .  .  .",
+                ".  Pa Pa Pa Pa Pa .  .",
+                King, Knight, Pawn, Pawn, Pawn),
+            Create("기병대", PlayerFirst,
+                ".  Na .  Kg .  Na .  .",
+                ".  .  Pa .  Pa .  .  .",
+                King, Knight, Pawn, Pawn, Pawn, Pawn),
+            Create("요새", PlayerFirst,
+                "Kg Rg .  .  .  .  .  .",
+                "Pg Pg Pg .  .  .  .  .",
+                King, Knight, Bishop, Pawn, Pawn, Pawn),
+            Create("암살단", PlayerFirst,
+                ".  .  Ba Kg .  Ba .  .",
+                ".  .  .  Na .  .  .  .",
+                King, Knight, Bishop, Pawn, Pawn, Pawn, Pawn),
+            Create("큰 폰 무리", PlayerFirst,
+                ".  .  .  Kg .  Na .  .",
+                "Pa Pa Pa Pa Pa Pa Pa .",
+                King, Knight, Bishop, Pawn, Pawn, Pawn, Pawn, Pawn),
+            Create("큰 기병대", PlayerFirst,
+                ".  Na Na Kg Na Na .  .",
+                ".  .  Pa Pa Pa .  .  .",
+                King, Knight, Bishop, Rook, Pawn, Pawn, Pawn, Pawn),
+            Create("큰 요새", PlayerFirst,
+                "Kg Rg .  .  .  .  .  Rg",
+                "Pg Pg Pg Pg .  .  .  Pg",
+                King, Knight, Knight, Bishop, Rook, Pawn, Pawn, Pawn, Pawn),
+            Create("큰 암살단", PlayerFirst,
+                ".  .  Ba Kg Qa Ba .  .",
+                ".  .  Pa Na Pa .  .  .",
+                King, Knight, Knight, Bishop, Bishop, Rook, Pawn, Pawn, Pawn, Pawn),
+        };
+
+        // 적 배치는 위에서 본 그림이다. 칸마다 말(P N B R Q K)과 성향(a 돌격 · g 수비 · e 호위), 빈 칸은 점.
+        static Encounter Create(string name, ulong seed, string backRow, string frontRow, params PieceKind[] army)
+        {
+            var enemies = new List<UnitSetup>();
+            AddRow(enemies, backRow, 7);
+            AddRow(enemies, frontRow, 6);
+            return new Encounter(name, enemies, army, seed);
+        }
+
+        static void AddRow(List<UnitSetup> enemies, string row, int y)
+        {
+            string[] cells = row.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (cells.Length != 8)
+                throw new ArgumentException($"한 줄은 여덟 칸이다: {row}");
+            for (int x = 0; x < cells.Length; x++)
+            {
+                if (cells[x] != ".")
+                    enemies.Add(new UnitSetup(Side.Enemy, KindOf(cells[x][0]), StanceOf(cells[x][1]), new Cell(x, y)));
+            }
+        }
+
+        static PieceKind KindOf(char letter) => letter switch
+        {
+            'P' => Pawn,
+            'N' => Knight,
+            'B' => Bishop,
+            'R' => Rook,
+            'Q' => Queen,
+            'K' => King,
+            _ => throw new ArgumentException($"모르는 말 '{letter}'"),
+        };
+
+        static Stance StanceOf(char letter) => letter switch
+        {
+            'a' => Stance.Assault,
+            'g' => Stance.Guard,
+            'e' => Stance.Escort,
+            _ => throw new ArgumentException($"모르는 성향 '{letter}'"),
+        };
+    }
+}
