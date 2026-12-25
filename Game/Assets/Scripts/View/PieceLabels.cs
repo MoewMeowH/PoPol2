@@ -3,7 +3,7 @@ using ChessRogue.Rules.Battle;
 
 namespace ChessRogue.View
 {
-    /// <summary>임시 그림 대신 쓰는 말 기호와 이름.</summary>
+    /// <summary>임시 그림 대신 쓰는 말 기호, 말과 성향의 이름.</summary>
     public static class PieceLabels
     {
         public static string Symbol(PieceKind kind) => kind switch
@@ -26,6 +26,14 @@ namespace ChessRogue.View
             PieceKind.Queen => "퀸",
             PieceKind.King => "킹",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        };
+
+        public static string Name(Stance stance) => stance switch
+        {
+            Stance.Assault => "돌격",
+            Stance.Guard => "수비",
+            Stance.Escort => "호위",
+            _ => throw new ArgumentOutOfRangeException(nameof(stance), stance, null),
         };
     }
 }

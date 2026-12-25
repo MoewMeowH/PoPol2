@@ -4,6 +4,9 @@
     --player: rgb(38, 98, 190);
     --enemy: rgb(196, 58, 48);
     --accent: rgb(255, 205, 92);
+    --accent-soft: rgb(255, 236, 190);
+    --highlight: rgb(206, 226, 214);
+    --dim: rgba(40, 34, 30, 0.45);
 }
 
 .screen {
@@ -11,26 +14,152 @@
     color: var(--ink);
 }
 
+.board-input {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+}
+
+.player {
+    color: var(--player);
+}
+
+.enemy {
+    color: var(--enemy);
+}
+
+.button {
+    font-size: 26px;
+    height: 56px;
+    min-width: 88px;
+    margin: 0 6px;
+    padding: 0 20px;
+    border-width: 0;
+    border-radius: 12px;
+    color: var(--ink);
+    background-color: var(--panel);
+}
+
+.button--main {
+    -unity-font-style: bold;
+    background-color: var(--accent);
+}
+
+.button:hover {
+    background-color: var(--accent-soft);
+}
+
+.button:active,
+.speed--selected,
+.speed--selected:hover,
+.stance--selected,
+.stance--selected:hover {
+    background-color: var(--accent);
+}
+
+.top {
+    position: absolute;
+    top: 12px;
+    left: 320px;
+    right: 320px;
+    align-items: center;
+}
+
+.status {
+    align-items: center;
+    padding: 4px 28px 8px 28px;
+    border-radius: 16px;
+    background-color: var(--panel);
+}
+
+.status-line {
+    flex-direction: row;
+    align-items: center;
+}
+
+.counts {
+    margin-left: 24px;
+}
+
+.title {
+    font-size: 32px;
+    -unity-font-style: bold;
+    padding: 0;
+    margin: 0 5px;
+}
+
+.goal {
+    font-size: 20px;
+    padding: 0;
+    margin: 0;
+}
+
+.result-card {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px 8px 28px;
+    border-radius: 16px;
+    background-color: var(--panel);
+}
+
+.result {
+    font-size: 44px;
+    -unity-font-style: bold;
+    padding: 0;
+    margin: 0 16px 0 0;
+}
+
+.result-card .goal {
+    margin-right: 20px;
+}
+
+.result-card .button,
+.cleared-card .button {
+    background-color: var(--accent-soft);
+}
+
+.result-card .button--main,
+.result-card .button:hover,
+.cleared-card .button--main,
+.cleared-card .button:hover {
+    background-color: var(--accent);
+}
+
+.banner {
+    font-size: 40px;
+    -unity-font-style: bold;
+    padding: 8px 32px;
+    border-radius: 16px;
+    background-color: var(--accent);
+}
+
 .order-panel {
     position: absolute;
-    top: 24px;
+    top: 12px;
     right: 24px;
     width: 280px;
-    padding: 16px;
+    padding: 12px 16px;
     background-color: var(--panel);
     border-radius: 16px;
 }
 
-.round {
-    font-size: 34px;
+.order-title {
+    font-size: 26px;
     -unity-font-style: bold;
-    margin-bottom: 8px;
+    padding: 0;
+    margin: 0;
+}
+
+.order {
+    margin-top: 8px;
 }
 
 .all-out {
     font-size: 22px;
     padding: 4px 10px;
-    margin-bottom: 8px;
+    margin-top: 8px;
     border-radius: 8px;
     color: white;
     background-color: var(--enemy);
@@ -41,7 +170,9 @@
     height: 38px;
     font-size: 22px;
     padding: 0 10px;
-    margin: 0 0 3px 0;
+    margin: 0;
+    border-bottom-width: 3px;
+    border-bottom-color: var(--panel);
     -unity-text-align: middle-left;
     border-radius: 8px;
     border-left-width: 8px;
@@ -61,77 +192,61 @@
     opacity: 0.4;
 }
 
+.order-row--highlighted {
+    opacity: 1;
+    background-color: var(--highlight);
+}
+
 .order-row--acting {
     background-color: var(--accent);
     -unity-font-style: bold;
 }
 
-.top {
-    position: absolute;
-    top: 24px;
-    left: 320px;
-    right: 320px;
-    align-items: center;
-}
-
-.banner {
-    font-size: 44px;
-    -unity-font-style: bold;
-    padding: 8px 32px;
-    border-radius: 16px;
-    background-color: var(--accent);
-}
-
-.result {
-    position: absolute;
-    top: 24px;
-    left: 24px;
-    width: 300px;
-    font-size: 72px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    padding: 12px;
-    border-radius: 20px;
-    background-color: var(--panel);
-}
-
 .controls {
     position: absolute;
-    bottom: 20px;
+    bottom: 16px;
     left: 0;
     right: 0;
     flex-direction: row;
     justify-content: center;
 }
 
-.controls Button {
-    font-size: 26px;
-    height: 56px;
-    min-width: 88px;
-    margin: 0 6px;
-    padding: 0 20px;
-    border-width: 0;
-    border-radius: 12px;
-    color: var(--ink);
-    background-color: var(--panel);
-}
-
-.controls Button:hover {
-    background-color: rgb(255, 236, 190);
-}
-
-.controls Button:active,
-.controls .speed--selected,
-.controls .speed--selected:hover {
-    background-color: var(--accent);
-}
-
-.controls .skip {
+.skip {
     margin-left: 28px;
 }
 
-.seed {
-    font-size: 20px;
-    margin-left: 10px;
-    align-self: center;
+.stance-menu {
+    position: absolute;
+    padding: 8px 2px;
+    border-radius: 16px;
+    background-color: var(--panel);
+}
+
+.stance {
+    height: 48px;
+    margin: 2px 6px;
+}
+
+.cleared {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--dim);
+}
+
+.cleared-card {
+    align-items: center;
+    padding: 32px 48px;
+    border-radius: 24px;
+    background-color: var(--panel);
+}
+
+.cleared-title {
+    font-size: 56px;
+    -unity-font-style: bold;
+    margin-bottom: 20px;
 }

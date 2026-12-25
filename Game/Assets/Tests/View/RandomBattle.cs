@@ -11,7 +11,7 @@ namespace ChessRogue.View
     }
 
     /// <summary>
-    /// 편성 · 배치 · 성향을 고르는 화면이 생기기 전까지 쓰는 전투 입력. 양쪽 군대는 같고 말의 가로 자리만 시드로 뽑는다.
+    /// 재생기 시험에 여러 전투를 넣기 위한 입력. 양쪽 군대는 같고 말의 가로 자리만 시드로 뽑는다.
     /// </summary>
     public static class RandomBattle
     {
