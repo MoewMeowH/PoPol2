@@ -9,6 +9,8 @@ namespace ChessRogue.View
     {
         [SerializeField] private BoardView board;
         [SerializeField] private BattleHud hud;
+        [SerializeField, Tooltip("처음 보여 줄 전투. 같은 시드와 말 수면 늘 같은 전투다")] private ulong seed = 1;
+        [SerializeField, Tooltip("한쪽 말 수. 재생 중에 바꾸면 다음 전투부터 쓴다")] private ArmySize armySize;
 
         private BattleResult _battle;
         private BoardState _state;
@@ -25,6 +27,7 @@ namespace ChessRogue.View
             hud.SpeedChosen += SetSpeed;
             hud.SkipClicked += Skip;
             hud.ReplayClicked += Replay;
+            hud.NextClicked += PlayNext;
         }
 
         private void OnDisable()
@@ -32,13 +35,25 @@ namespace ChessRogue.View
             hud.SpeedChosen -= SetSpeed;
             hud.SkipClicked -= Skip;
             hud.ReplayClicked -= Replay;
+            hud.NextClicked -= PlayNext;
         }
 
         private void Start()
         {
             SetSpeed(_speed);
-            // 진짜 전투로 바꿀 자리: BattleSimulator.Run(setup)
-            Play(SampleBattle.Create());
+            PlaySeed();
+        }
+
+        private void PlayNext()
+        {
+            seed++;
+            PlaySeed();
+        }
+
+        private void PlaySeed()
+        {
+            hud.ShowSeed(seed);
+            Play(BattleSimulator.Run(RandomBattle.Create(seed, armySize)));
         }
 
         public void Play(BattleResult battle)

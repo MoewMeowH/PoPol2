@@ -6,11 +6,21 @@ using NUnit.Framework;
 
 namespace ChessRogue.View.Tests
 {
-    /// <summary>손으로 적은 예시가 약속과 체스 이동에 맞는지 본다.</summary>
-    public sealed class SampleBattleTests
+    /// <summary>손으로 적은 예시와 시드로 계산한 전투의 사건을 판에 차례로 적용하며, 약속과 체스 이동에 맞는지 본다.</summary>
+    public sealed class BattleEventsTests
     {
+        private static IEnumerable<TestCaseData> Battles()
+        {
+            yield return new TestCaseData(SampleBattle.Create()).SetName("{m}(예시)");
+            foreach (ArmySize size in new[] { ArmySize.Five, ArmySize.Ten })
+            {
+                for (ulong seed = 1; seed <= 20; seed++)
+                    yield return new TestCaseData(BattleSimulator.Run(RandomBattle.Create(seed, size))).SetName($"{{m}}({size}, 시드 {seed})");
+            }
+        }
+
         [Test]
-        public void 모든_사건_종류가_나온다()
+        public void 예시에는_모든_사건_종류가_나온다()
         {
             BattleResult battle = SampleBattle.Create();
             IEnumerable<Type> all = typeof(BattleEvent).Assembly.GetTypes()
@@ -21,20 +31,17 @@ namespace ChessRogue.View.Tests
                 Assert.That(battle.Events.OfType<Waited>().Any(e => e.Reason == reason), Is.True, reason.ToString());
         }
 
-        [Test]
-        public void 끝_사건은_마지막에_한_번이고_결과와_같다()
+        [TestCaseSource(nameof(Battles))]
+        public void 끝_사건은_마지막에_한_번이고_결과와_같다(BattleResult battle)
         {
-            BattleResult battle = SampleBattle.Create();
-
             Assert.That(battle.Events.OfType<BattleEnded>().Count(), Is.EqualTo(1));
             Assert.That(battle.Events[battle.Events.Count - 1], Is.SameAs(battle.End));
             Assert.That(battle.Events.OfType<RoundStarted>().Last().Round, Is.EqualTo(battle.End.Rounds));
         }
 
-        [Test]
-        public void 사건마다_그때의_판에서_말이_된다()
+        [TestCaseSource(nameof(Battles))]
+        public void 사건마다_그때의_판에서_말이_된다(BattleResult battle)
         {
-            BattleResult battle = SampleBattle.Create();
             var state = new BoardState(battle.Setup);
             var moved = new HashSet<int>();
 
@@ -76,13 +83,18 @@ namespace ChessRogue.View.Tests
                 state.Apply(current);
             }
 
-            Assert.That(LivingIds(state).Select(id => state.Units[id].Side).Distinct(), Is.EqualTo(new[] { battle.End.Winner.Value }));
+            if (battle.End.Reason == EndReason.Wipeout)
+            {
+                Assert.That(LivingIds(state).Select(id => state.Units[id].Side).Distinct(), Is.EqualTo(new[] { battle.End.Winner.Value }));
+                return;
+            }
+            int lead = LivingIds(state).Sum(id => PieceDef.Of(state.Units[id].Kind).Value * (state.Units[id].Side == Side.Player ? 1 : -1));
+            Assert.That(battle.End.Winner, Is.EqualTo(lead == 0 ? (Side?)null : lead > 0 ? Side.Player : Side.Enemy));
         }
 
-        [Test]
-        public void 살아_있는_말은_라운드마다_순서대로_한_번씩_행동한다()
+        [TestCaseSource(nameof(Battles))]
+        public void 살아_있는_말은_라운드마다_순서대로_한_번씩_행동한다(BattleResult battle)
         {
-            BattleResult battle = SampleBattle.Create();
             var state = new BoardState(battle.Setup);
             var waiting = new Queue<int>();
 

@@ -589,6 +589,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: ChessRogue.View::ChessRogue.View.BattlePlayer
   board: {fileID: 1422111008}
   hud: {fileID: 1411544164}
+  seed: 1
+  armySize: 0
 --- !u!4 &1812948890
 Transform:
   m_ObjectHideFlags: 0

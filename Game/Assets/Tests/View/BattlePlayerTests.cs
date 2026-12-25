@@ -1,0 +1,73 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using ChessRogue.Rules.Battle;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace ChessRogue.View.Tests
+{
+    /// <summary>실제 전투 씬을 재생해 끝의 판이 규칙이 낸 사건의 결과와 같은지 본다.</summary>
+    public sealed class BattlePlayerTests
+    {
+        [UnityTest]
+        public IEnumerator 끝까지_재생한_판과_건너뛴_판이_규칙_결과와_같다()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+            yield return new EnterPlayMode();
+
+            var player = Object.FindAnyObjectByType<BattlePlayer>();
+            Time.captureDeltaTime = 0.05f;
+            foreach (ArmySize size in new[] { ArmySize.Five, ArmySize.Ten })
+            {
+                for (ulong seed = 1; seed <= 3; seed++)
+                {
+                    string at = $"시드 {seed} {size}";
+                    BattleResult battle = BattleSimulator.Run(RandomBattle.Create(seed, size));
+                    var expected = new BoardState(battle.Setup);
+                    foreach (BattleEvent battleEvent in battle.Events)
+                        expected.Apply(battleEvent);
+
+                    player.Play(battle);
+                    player.SetSpeed(4);
+                    // 재생이 끝나지 않으면 시험이 멈추지 않으므로 프레임 수를 막아 둔다 (프레임마다 전투 0.2초).
+                    for (int frame = 0; frame < 1000 && player.IsPlaying; frame++)
+                        yield return null;
+                    Assert.That(player.IsPlaying, Is.False, at);
+                    AssertSame(player.State, expected, battle, at + " 재생");
+
+                    player.Replay();
+                    yield return null;
+                    player.Skip();
+                    AssertSame(player.State, expected, battle, at + " 건너뛰기");
+                }
+            }
+
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            Time.captureDeltaTime = 0f;
+            if (Application.isPlaying)
+                yield return new ExitPlayMode();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+        }
+
+        private static void AssertSame(BoardState actual, BoardState expected, BattleResult battle, string at)
+        {
+            Assert.That(actual.End, Is.SameAs(battle.End), at);
+            Assert.That(Describe(actual), Is.EqualTo(Describe(expected)), at);
+
+            IEnumerable<Vector3> shown = Object.FindObjectsByType<UnitView>(FindObjectsSortMode.None).Select(view => view.transform.localPosition);
+            IEnumerable<Vector3> living = expected.Units.Where(unit => unit.Alive).Select(unit => new Vector3(unit.Cell.X, 0f, unit.Cell.Y));
+            Assert.That(shown, Is.EquivalentTo(living), at + " 화면의 말");
+        }
+
+        private static string[] Describe(BoardState state) =>
+            state.Units.Select(unit => $"{unit.Side} {unit.Kind} {unit.Cell} {unit.Alive} {unit.HasShield} {unit.Stunned}").ToArray();
+    }
+}
