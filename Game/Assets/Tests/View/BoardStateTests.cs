@@ -98,10 +98,12 @@ namespace ChessRogue.View.Tests
             BoardState state = NewState();
             var end = new BattleEnded(null, EndReason.Judged, 30);
 
+            state.Apply(new Waited(0, WaitReason.Held));
             state.Apply(new AllOutStarted());
             state.Apply(end);
 
             Assert.That(state.AllOut, Is.True);
+            Assert.That(state.ActingUnit, Is.EqualTo(-1), "라운드 사이라 아무의 차례도 아니다");
             Assert.That(state.End, Is.SameAs(end));
         }
 

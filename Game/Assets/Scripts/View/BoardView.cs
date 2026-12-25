@@ -130,7 +130,13 @@ namespace ChessRogue.View
                 return nearest;
 
             Cell cell = CellAt(GroundAt(ray));
-            return _units.FindIndex(unit => unit.isActiveAndEnabled && CellAt(unit.transform.localPosition) == cell);
+            // 매 프레임 불리므로 람다로 찾지 않는다.
+            for (int i = 0; i < _units.Count; i++)
+            {
+                if (_units[i].isActiveAndEnabled && CellAt(_units[i].transform.localPosition) == cell)
+                    return i;
+            }
+            return -1;
         }
 
         /// <summary>광선이 판 바닥과 만나는 자리. 카메라가 늘 판을 내려다보므로 반드시 만난다.</summary>

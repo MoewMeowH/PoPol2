@@ -77,7 +77,6 @@ namespace ChessRogue.View
 
         public void StartBattle()
         {
-            hud.IsLastEncounter = Index == _encounters.Count - 1;
             player.Play(BattleSimulator.Run(Deployment.ToSetup()));
         }
 
@@ -99,6 +98,7 @@ namespace ChessRogue.View
         private void ShowEncounter(int index)
         {
             Index = index;
+            hud.IsLastEncounter = index == _encounters.Count - 1;
             Deployment = new Deployment(_encounters[index]);
             // 첫 라운드 순서는 자리와 성향에 상관없어 한 번만 구한다.
             BattleResult battle = BattleSimulator.Run(Deployment.ToSetup());
@@ -123,6 +123,7 @@ namespace ChessRogue.View
         private void OnBattleStarted()
         {
             IsDeploying = false;
+            marks.ShowDrop(null);
             CloseMenu();
             RefreshHighlight();
         }
@@ -144,10 +145,11 @@ namespace ChessRogue.View
         {
             bool isSame = unit == _menuUnit;
             CloseMenu();
-            if (!IsDeploying || isSame || !Deployment.IsMine(unit))
-                return;
-            _menuUnit = unit;
-            hud.OpenStanceMenu(position, Deployment.Army[unit].Stance);
+            if (IsDeploying && !isSame && Deployment.IsMine(unit))
+            {
+                _menuUnit = unit;
+                hud.OpenStanceMenu(position, Deployment.Army[unit].Stance);
+            }
             RefreshHighlight();
         }
 

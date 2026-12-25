@@ -105,6 +105,10 @@ namespace ChessRogue.View
                 _stanceButtons.Add(button);
             }
 
+            // 꺼진 동안에도 전투가 흘러 옛 목록에 줄이 채워지므로, 켤 때 비워 새로 만들게 한다.
+            _order.Clear();
+            _orderRows.Clear();
+            _shownOrder = null;
             ShowSpeed(_speed);
             CloseStanceMenu();
             Rebuilt?.Invoke();
@@ -118,9 +122,6 @@ namespace ChessRogue.View
             _clicks.Clear();
             _speedButtons.Clear();
             _stanceButtons.Clear();
-            _order.Clear();
-            _orderRows.Clear();
-            _shownOrder = null;
         }
 
         public void ShowSpeed(int speed)

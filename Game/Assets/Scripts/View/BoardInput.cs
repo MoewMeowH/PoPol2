@@ -23,7 +23,7 @@ namespace ChessRogue.View
         private Vector3 _grabOffset;
         private bool _isDragging;
 
-        /// <summary>끌 수 있는 말인가.</summary>
+        /// <summary>끌 수 있는 말인가. 끄는 중에 false가 되면 끌기를 그만둔다.</summary>
         public Func<int, bool> CanDrag { get; set; } = _ => false;
 
         public event Action<int> Hovered;
@@ -83,6 +83,11 @@ namespace ChessRogue.View
             _pointer = e.position;
             if (!_surface.HasPointerCapture(e.pointerId) || _pressed < 0)
                 return;
+            if (_isDragging && !CanDrag(_pressed))
+            {
+                CancelPress();
+                return;
+            }
             if (!_isDragging)
             {
                 if (((Vector2)e.position - _pressedAt).magnitude < dragThreshold || !CanDrag(_pressed))
@@ -104,8 +109,10 @@ namespace ChessRogue.View
             _isDragging = false;
             _surface.ReleasePointer(e.pointerId);
 
-            if (wasDragging)
+            if (wasDragging && CanDrag(unit))
                 Dropped?.Invoke(unit, BoardView.CellAt(Foot(e.position)));
+            else if (wasDragging)
+                DragCanceled?.Invoke();
             else if (((Vector2)e.position - _pressedAt).magnitude < dragThreshold)
                 Clicked?.Invoke(unit, e.position);
         }
