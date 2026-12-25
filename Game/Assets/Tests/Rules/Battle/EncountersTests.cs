@@ -24,6 +24,15 @@ namespace ChessRogue.Rules.Tests.Battle
             Assert.That(encounter.Army.Count, Is.InRange(5, 10));
         }
 
+        [Test]
+        public void Army_NeverShrinks() =>
+            Assert.That(Encounters.All.Select(e => e.Army.Count), Is.Ordered);
+
+        [Test]
+        public void EnemyMovesFirst_OnlyInBigCavalry() =>
+            CollectionAssert.AreEqual(new[] { "큰 기병대" },
+                Encounters.All.Where(e => BattleSimulator.FirstSide(e.Seed) == Side.Enemy).Select(e => e.Name));
+
         [TestCaseSource(nameof(All))]
         public void Battle_RunsToTheEnd(Encounter encounter)
         {

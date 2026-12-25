@@ -7,42 +7,44 @@ namespace ChessRogue.Rules.Battle
     /// <summary>차례로 싸우는 상대 목록. 판은 8×8이고 적은 위 두 줄에 선다.</summary>
     public static class Encounters
     {
-        // BattleSimulator.FirstSide가 Player인 시드
+        // BattleSimulator.FirstSide가 Player · Enemy인 시드
         const ulong PlayerFirst = 2;
+        const ulong EnemyFirst = 0;
 
         public static IReadOnlyList<Encounter> All { get; } = new[]
         {
             Create("폰 무리", PlayerFirst,
-                ".  .  .  Kg .  .  .  .",
-                ".  Pa Pa Pa Pa Pa .  .",
+                ".  .  .  Pa Pa Kg .  .",
+                ".  .  .  Pa Pa .  .  .",
                 King, Knight, Pawn, Pawn, Pawn),
             Create("기병대", PlayerFirst,
-                ".  Na .  Kg .  Na .  .",
-                ".  .  Pa .  Pa .  .  .",
+                ".  Na .  Kg .  .  Na .",
+                ".  .  .  Pa .  Pa .  .",
                 King, Knight, Pawn, Pawn, Pawn, Pawn),
+            // 요새는 나와서 싸움을 거는 말이 있어야 한다. 지키기만 하면 서로 기다리다 모두 돌격이 된다.
             Create("요새", PlayerFirst,
-                "Kg Rg .  .  .  .  .  .",
-                "Pg Pg Pg .  .  .  .  .",
+                ".  .  .  .  .  .  Rg Kg",
+                ".  .  .  Pa .  .  Pa Pg",
                 King, Knight, Bishop, Pawn, Pawn, Pawn),
             Create("암살단", PlayerFirst,
-                ".  .  Ba Kg .  Ba .  .",
-                ".  .  .  Na .  .  .  .",
+                "Ba .  Kg .  .  .  .  Ba",
+                ".  .  Pa .  .  Pa .  Na",
                 King, Knight, Bishop, Pawn, Pawn, Pawn, Pawn),
             Create("큰 폰 무리", PlayerFirst,
-                ".  .  .  Kg .  Na .  .",
-                "Pa Pa Pa Pa Pa Pa Pa .",
+                ".  .  .  Pa Kg .  .  .",
+                ".  .  Pa Pa Pa Na Pa Pa",
                 King, Knight, Bishop, Pawn, Pawn, Pawn, Pawn, Pawn),
-            Create("큰 기병대", PlayerFirst,
-                ".  Na Na Kg Na Na .  .",
-                ".  .  Pa Pa Pa .  .  .",
+            Create("큰 기병대", EnemyFirst,
+                ".  .  Na Kg Na Na .  .",
+                ".  Pa .  Pa Pa .  Pa .",
                 King, Knight, Bishop, Rook, Pawn, Pawn, Pawn, Pawn),
             Create("큰 요새", PlayerFirst,
-                "Kg Rg .  .  .  .  .  Rg",
-                "Pg Pg Pg Pg .  .  .  Pg",
+                "Rg .  Ba Kg Na .  .  Rg",
+                ".  .  Pg Pg Pg .  .  .",
                 King, Knight, Knight, Bishop, Rook, Pawn, Pawn, Pawn, Pawn),
             Create("큰 암살단", PlayerFirst,
-                ".  .  Ba Kg Qa Ba .  .",
-                ".  .  Pa Na Pa .  .  .",
+                "Ba .  Na Qa Kg Na .  Ba",
+                "Pa .  .  Pa .  .  .  Pa",
                 King, Knight, Knight, Bishop, Bishop, Rook, Pawn, Pawn, Pawn, Pawn),
         };
 
