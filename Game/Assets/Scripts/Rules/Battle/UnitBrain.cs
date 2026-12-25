@@ -64,11 +64,15 @@ namespace ChessRogue.Rules.Battle
             return Best(captures, cell => (
                 board[cell].HasShield,
                 -board[cell].Def.Value,
-                board.IsLosingAt(unit, cell),
+                IsLosingAfterAttack(cell),
                 board.TieOrder(unit.Side, cell)));
 
             bool IsBadTrade(Cell cell) =>
-                board[cell].Def.Value < unit.Def.Value && board.IsLosingAt(unit, cell);
+                board[cell].Def.Value < unit.Def.Value && IsLosingAfterAttack(cell);
+
+            // 보호막을 깨면 제자리에 남으니 지금 자리로 따진다.
+            bool IsLosingAfterAttack(Cell cell) =>
+                board.IsLosingAt(unit, board[cell].HasShield ? unit.Cell : cell);
         }
 
         // 돌격: 적을 공격하기까지 필요한 행동 수, 그다음 가장 가까운 적과의 거리가 줄어드는 칸으로 간다.

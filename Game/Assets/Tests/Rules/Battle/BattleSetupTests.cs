@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ChessRogue.Rules.Battle;
 using NUnit.Framework;
 using static ChessRogue.Rules.Battle.PieceKind;
@@ -34,6 +35,15 @@ namespace ChessRogue.Rules.Tests.Battle
         {
             AssertRejected(Player(King, 0, 0), Player(King, 2, 0), Enemy(Pawn, 0, 6));
             AssertRejected(Enemy(King, 0, 7), Enemy(King, 2, 7), Player(Pawn, 0, 1));
+        }
+
+        [Test]
+        public void ChangingSourceList_DoesNotChangeSetup()
+        {
+            var units = new List<UnitSetup> { Player(Pawn, 0, 1), Enemy(Pawn, 7, 6) };
+            var setup = new BattleSetup(8, 8, units, 1);
+            units.Clear();
+            Assert.AreEqual(2, setup.Units.Count);
         }
 
         [Test]

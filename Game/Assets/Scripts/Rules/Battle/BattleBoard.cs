@@ -98,12 +98,15 @@ namespace ChessRogue.Rules.Battle
         /// <summary>
         /// unit이 destination에 있으면(그 칸의 적은 잡은 것으로 보고) 손해인가 —
         /// 적에게 잡힐 수 있고, 지키는 아군이 없거나 노리는 가장 싼 적이 unit보다 싸다.
+        /// 판 끝에 닿는 폰은 퀸이 된 값으로 따진다.
         /// </summary>
         public bool IsLosingAt(BattleUnit unit, Cell destination)
         {
             if (unit.HasShield)
                 return false;
 
+            var kindThere = unit.Kind == PieceKind.Pawn && IsLastRow(unit.Side, destination) ? PieceKind.Queen : unit.Kind;
+            int value = PieceDef.Of(kindThere).Value;
             var occupant = this[destination];
             this[unit.Cell] = null;
             this[destination] = unit;
@@ -122,7 +125,7 @@ namespace ChessRogue.Rules.Battle
 
             this[destination] = occupant;
             this[unit.Cell] = unit;
-            return cheapestAttacker != int.MaxValue && (!isGuarded || cheapestAttacker < unit.Def.Value);
+            return cheapestAttacker != int.MaxValue && (!isGuarded || cheapestAttacker < value);
         }
 
         /// <summary>

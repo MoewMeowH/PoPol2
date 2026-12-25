@@ -33,10 +33,12 @@ namespace ChessRogue.Rules.Battle
         /// <exception cref="ArgumentException">판 밖이거나 겹친 칸, 한쪽이 빈 군대, 한쪽에 킹이 둘 이상.</exception>
         public BattleSetup(int width, int height, IReadOnlyList<UnitSetup> units, ulong seed)
         {
-            Validate(width, height, units);
+            // 바깥에서 목록을 바꿔도 전투 결과의 말 번호가 어긋나지 않게 복사해 둔다.
+            var copy = new List<UnitSetup>(units).AsReadOnly();
+            Validate(width, height, copy);
             Width = width;
             Height = height;
-            Units = units;
+            Units = copy;
             Seed = seed;
         }
 

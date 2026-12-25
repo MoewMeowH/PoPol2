@@ -18,16 +18,11 @@ namespace ChessRogue.Rules.Tests.Battle
         static readonly UnitSetup FarEnemy = Enemy(Pawn, 7, 6);
 
         [TestCase(Knight, "21 23 30 34 50 54 61 63")]
-        [TestCase(Bishop, "15 20 24 31 33 51 53 60 64 75")]
+        [TestCase(Bishop, "06 15 20 24 31 33 51 53 60 64 75")]
         [TestCase(Rook, "02 12 22 32 40 41 43 44 45 46 47 52 62 72")]
         [TestCase(King, "31 32 33 41 43 51 52 53")]
-        public void CenterMoves(PieceKind kind, string expected)
-        {
-            // 비숍의 (0, 6)까지 비어 있어야 하니 적은 어느 길에도 없는 칸에 둔다.
-            var enemy = Enemy(Pawn, 0, 5);
-            string all = kind == Bishop ? "06 " + expected : expected;
-            Assert.AreEqual(all, Moves(Player(kind, 4, 2), enemy));
-        }
+        public void CenterMoves(PieceKind kind, string expected) =>
+            Assert.AreEqual(expected, Moves(Player(kind, 4, 2), Enemy(Pawn, 0, 5)));
 
         [Test]
         public void QueenMoves_AreRookAndBishopMovesTogether()
@@ -102,6 +97,16 @@ namespace ChessRogue.Rules.Tests.Battle
 
             board = Board(Player(Rook, 0, 0), Enemy(Pawn, 0, 3));
             Assert.IsFalse(board.IsLosingAt(board.Units[0], new Cell(0, 3)));
+        }
+
+        [Test]
+        public void IsLosingAt_CountsPromotingPawnAsQueen()
+        {
+            var board = Board(Player(Pawn, 0, 6), Player(Rook, 0, 0), Enemy(Knight, 2, 6));
+            Assert.IsTrue(board.IsLosingAt(board.Units[0], new Cell(0, 7)), "나이트가 퀸보다 싸다");
+
+            board = Board(Player(Pawn, 0, 6), Player(Rook, 0, 0), Enemy(Queen, 7, 7));
+            Assert.IsFalse(board.IsLosingAt(board.Units[0], new Cell(0, 7)), "지켜지고 같은 값");
         }
 
         [Test]

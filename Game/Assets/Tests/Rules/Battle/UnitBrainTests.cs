@@ -102,6 +102,15 @@ namespace ChessRogue.Rules.Tests.Battle
         }
 
         [Test]
+        public void ShieldBreak_IsJudgedByCurrentCell()
+        {
+            Assert.AreEqual("03", Choose(
+                Player(Rook, 0, 0, Guard), Enemy(Pawn, 0, 3, shield: true), Enemy(Pawn, 1, 4)), "상대 칸만 위험함");
+            Assert.AreEqual("20", Choose(
+                Player(Rook, 3, 0, Guard), Enemy(Pawn, 3, 5, shield: true), Enemy(Bishop, 0, 3)), "지금 자리가 위험함");
+        }
+
+        [Test]
         public void Guard_LeavesLosingCell_OtherwiseHolds()
         {
             Assert.AreEqual("20", Choose(Player(Rook, 3, 0, Guard), Enemy(Bishop, 0, 3)));

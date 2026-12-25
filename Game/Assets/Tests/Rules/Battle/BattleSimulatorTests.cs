@@ -133,7 +133,8 @@ namespace ChessRogue.Rules.Tests.Battle
             var result = Run(1, Player(Pawn, 0, 1), Enemy(Pawn, 7, 6));
             AssertAllOutBefore(4, result);
             Assert.IsTrue(EventsInRound(result, 3).Where(e => !(e is AllOutStarted)).All(e => e is Waited));
-            Assert.AreEqual(2, EventsInRound(result, 4).OfType<Moved>().Count());
+            for (int round = 4; round <= 6; round++)
+                Assert.AreEqual(2, EventsInRound(result, round).OfType<Moved>().Count(), $"{round}라운드");
         }
 
         [Test]
@@ -201,6 +202,19 @@ namespace ChessRogue.Rules.Tests.Battle
             }
         }
 
+        // 순서의 한 자리를 쓰는 행동 사건이면 그 말 번호
+        static int? ActorOf(BattleEvent battleEvent)
+        {
+            switch (battleEvent)
+            {
+                case Moved e: return e.UnitId;
+                case Captured e: return e.UnitId;
+                case ShieldBroken e: return e.UnitId;
+                case Waited e: return e.UnitId;
+                default: return null;
+            }
+        }
+
         // 화면처럼 사건만 보고 판을 따라가, 사건끼리 어긋나지 않고 끝의 승패가 남은 말과 맞는지 본다.
         static void AssertReplays(BattleResult result, string message)
         {
@@ -208,9 +222,21 @@ namespace ChessRogue.Rules.Tests.Battle
             var cells = units.Select(u => (Cell?)u.Cell).ToArray();
             var kinds = units.Select(u => u.Kind).ToArray();
             var shields = units.Select(u => u.HasShield).ToArray();
+            var stunned = new HashSet<int>();
+            var waiting = new Queue<int>();
 
             foreach (var battleEvent in result.Events)
             {
+                int? actor = ActorOf(battleEvent);
+                if (actor.HasValue)
+                {
+                    SkipCaptured();
+                    Assert.IsNotEmpty(waiting, message);
+                    Assert.AreEqual(waiting.Dequeue(), actor.Value, message);
+                    bool isStunnedWait = battleEvent is Waited w && w.Reason == WaitReason.Stunned;
+                    Assert.AreEqual(stunned.Remove(actor.Value), isStunnedWait, message);
+                }
+
                 switch (battleEvent)
                 {
                     case ShieldGranted e:
@@ -218,6 +244,9 @@ namespace ChessRogue.Rules.Tests.Battle
                         shields[e.UnitId] = true;
                         break;
                     case RoundStarted e:
+                        SkipCaptured();
+                        Assert.IsEmpty(waiting, message);
+                        waiting = new Queue<int>(e.Order);
                         CollectionAssert.AreEquivalent(
                             Enumerable.Range(0, cells.Length).Where(i => cells[i].HasValue), e.Order, message);
                         break;
@@ -243,8 +272,19 @@ namespace ChessRogue.Rules.Tests.Battle
                     case KingFell e:
                         foreach (int id in e.LostShields)
                             shields[id] = false;
+                        stunned.UnionWith(e.Stunned);
                         break;
                 }
+            }
+
+            SkipCaptured();
+            if (result.End.Reason == EndReason.Judged)
+                Assert.IsEmpty(waiting, message);
+
+            void SkipCaptured()
+            {
+                while (waiting.Count > 0 && !cells[waiting.Peek()].HasValue)
+                    waiting.Dequeue();
             }
 
             int Value(Side side) => Enumerable.Range(0, cells.Length)

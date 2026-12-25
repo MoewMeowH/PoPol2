@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using ChessRogue.Rules.Battle;
+using NUnit.Framework;
 using static ChessRogue.Rules.Battle.PieceKind;
 
 namespace ChessRogue.Rules.Tests.Battle
@@ -22,12 +23,13 @@ namespace ChessRogue.Rules.Tests.Battle
         /// <summary>같은 속도끼리 첫 라운드에 side가 먼저 움직이는 시드. 실제 전투의 순서로 찾는다.</summary>
         public static ulong SeedWhereFirstIs(Side side)
         {
-            for (ulong seed = 0; ; seed++)
+            for (ulong seed = 0; seed < 64; seed++)
             {
                 var order = Orders(Run(seed, Player(Pawn, 0, 1), Enemy(Pawn, 7, 6)))[0];
                 if ((order[0] == 0 ? Side.Player : Side.Enemy) == side)
                     return seed;
             }
+            throw new AssertionException($"시드 64개 안에서 {side}가 먼저 움직이지 않는다.");
         }
 
         public static List<IReadOnlyList<int>> Orders(BattleResult result) =>
