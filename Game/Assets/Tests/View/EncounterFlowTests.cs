@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using ChessRogue.Rules.Battle;
 using NUnit.Framework;
@@ -294,6 +295,70 @@ namespace ChessRogue.View.Tests
             Assert.That(Marked("MarkCapture"), Is.EqualTo(Cells((0, 7))));
             Assert.That(Marked("MarkDanger"), Is.EquivalentTo(Cells((0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6))));
             Assert.That(Marked("MarkMove"), Is.EquivalentTo(Cells((1, 0), (2, 0))));
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
+        public IEnumerator 적_말에_올리면_내_말이_노리는_칸도_빗금이_아니다()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+            yield return new EnterPlayMode();
+            yield return null;
+            Find();
+            _flow.Begin(new[] { Hard });
+            yield return null;
+            // 룩이 퀸과 같은 줄에 서면 퀸이 내려올 칸을 모두 노린다.
+            Drag(new Cell(4, 0), new Cell(0, 0));
+            var queen = new Cell(0, 7);
+            Hover(queen);
+            for (int i = 0; i < 5; i++)
+                yield return null;
+
+            Assert.That(Marked("MarkTurn"), Is.EqualTo(new[] { queen }));
+            Assert.That(Marked("MarkDanger"), Is.Empty);
+            Assert.That(Marked("MarkCapture"), Is.EqualTo(Cells((0, 0))));
+            Assert.That(Marked("MarkMove"), Is.EquivalentTo(Cells(
+                (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6),
+                (1, 7), (2, 7), (3, 7), (4, 7), (5, 7), (6, 7), (7, 7),
+                (1, 6), (2, 5), (3, 4), (4, 3), (5, 2), (6, 1), (7, 0))));
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
+        public IEnumerator 보호막이_있는_적의_칸은_제자리에서_잡힐_수_있는지로_가른다()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+            yield return new EnterPlayMode();
+            yield return null;
+            Find();
+            // 내 룩은 (4,0)에서 (4,6)의 폰을 친다. 비숍은 룩의 제자리를, 적 룩은 폰의 칸을 노린다.
+            var king = new UnitSetup(Side.Enemy, PieceKind.King, Stance.Guard, new Cell(4, 7));
+            var bishop = new UnitSetup(Side.Enemy, PieceKind.Bishop, Stance.Guard, new Cell(0, 4));
+            var rook = new UnitSetup(Side.Enemy, PieceKind.Rook, Stance.Guard, new Cell(0, 6));
+            var pawn = new UnitSetup(Side.Enemy, PieceKind.Pawn, Stance.Guard, new Cell(4, 6));
+            var shielded = new UnitSetup(Side.Enemy, PieceKind.Pawn, Stance.Guard, new Cell(4, 6), hasShield: true);
+            var cases = new (string at, string mark, UnitSetup[] enemies)[]
+            {
+                ("킹 보호막을 받을 적, 제자리 안전", "MarkCapture", new[] { pawn, king }),
+                ("킹 보호막을 받을 적, 제자리 위험", "MarkDanger", new[] { pawn, king, bishop }),
+                ("보호막이 있는 적, 제자리 안전", "MarkCapture", new[] { shielded, rook }),
+                ("보호막이 있는 적, 제자리 위험", "MarkDanger", new[] { shielded, bishop }),
+                ("보호막 없는 적, 도착 칸 안전", "MarkCapture", new[] { pawn, bishop }),
+                ("보호막 없는 적, 도착 칸 위험", "MarkDanger", new[] { pawn, rook }),
+            };
+            var wrong = new List<string>();
+            for (int i = 0; i < cases.Length; i++)
+            {
+                _flow.Begin(new[] { new Encounter(cases[i].at, cases[i].enemies, new[] { PieceKind.King, PieceKind.Rook }, 2) });
+                // 앞 상대의 말은 프레임 끝에 사라진다.
+                yield return null;
+                Press(new Cell(4, 0));
+                Release(new Cell(4, 0));
+                string mark = new[] { "MarkMove", "MarkCapture", "MarkDanger" }.Single(name => Marked(name).Contains(new Cell(4, 6)));
+                if (mark != cases[i].mark)
+                    wrong.Add($"{cases[i].at}: {mark}");
+            }
+            Assert.That(wrong, Is.Empty);
             yield return new ExitPlayMode();
         }
 

@@ -68,7 +68,7 @@ namespace ChessRogue.View
             Hide(_kingShields);
         }
 
-        /// <summary>말의 칸과 그 말이 갈 수 있는 칸. 갔을 때 적에게 잡힐 수 있는 칸은 빗금으로 가른다.</summary>
+        /// <summary>말의 칸과 그 말이 갈 수 있는 칸. 내 말이면 갔을 때 적에게 잡힐 수 있는 칸을 빗금으로 가른다.</summary>
         public void ShowMoves(BattleBoard board, BattleUnit unit)
         {
             ClearMoves();
@@ -78,9 +78,20 @@ namespace ChessRogue.View
             {
                 if (i == _moves.Count)
                     _moves.Add(Create(move, 2));
-                _moves[i].sharedMaterial = board.IsThreatenedAt(unit, cells[i]) ? danger : board[cells[i]] == null ? move : capture;
+                _moves[i].sharedMaterial = IsDangerous(board, unit, cells[i]) ? danger : board[cells[i]] == null ? move : capture;
                 PutOnCell(_moves[i], cells[i]);
             }
+        }
+
+        private static bool IsDangerous(BattleBoard board, BattleUnit unit, Cell cell)
+        {
+            // 빗금은 늘 내 말이 위험하다는 뜻이다.
+            if (unit.Side != Side.Player)
+                return false;
+            // 보호막을 깬 말은 제자리에 남는다. 배치 중인 판에는 킹 보호막이 아직 없어 받을 말인지도 본다.
+            BattleUnit target = board[cell];
+            bool staysPut = target != null && (target.HasShield || board.GetsKingShield(target));
+            return board.IsThreatenedAt(unit, staysPut ? unit.Cell : cell);
         }
 
         public void ClearMoves()
