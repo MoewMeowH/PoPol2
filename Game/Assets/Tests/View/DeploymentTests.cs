@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using ChessRogue.Rules.Battle;
 using NUnit.Framework;
@@ -110,6 +111,36 @@ namespace ChessRogue.View.Tests
                 .Select(encounter => encounter.Name);
 
             Assert.That(beaten, Is.EqualTo(new[] { Encounters.All[0].Name }));
+        }
+
+        [Test]
+        public void 넷째_상대부터는_처음_자리에서_성향만_통일해서는_못_이긴다()
+        {
+            // 말을 옮기거나 성향을 섞어야 이기게 한다.
+            var plans = new (string Name, Stance Stance, bool ChangesKing)[]
+            {
+                ("모두 돌격", Stance.Assault, true),
+                ("모두 수비", Stance.Guard, true),
+                ("모두 호위", Stance.Escort, true),
+                ("킹만 빼고 돌격", Stance.Assault, false),
+            };
+            var beaten = new List<string>();
+            foreach (Encounter encounter in Encounters.All.Skip(3))
+            {
+                foreach (var plan in plans)
+                {
+                    var deployment = new Deployment(encounter);
+                    for (int i = 0; i < deployment.Army.Count; i++)
+                    {
+                        if (plan.ChangesKing || deployment.Army[i].Kind != King)
+                            deployment.SetStance(i, plan.Stance);
+                    }
+                    if (BattleSimulator.Run(deployment.ToSetup()).End.Winner == Side.Player)
+                        beaten.Add($"{encounter.Name}: {plan.Name}");
+                }
+            }
+
+            Assert.That(beaten, Is.Empty, "성향만 통일해 이긴 상대: " + string.Join(", ", beaten));
         }
 
         private static TestCaseData Army(string name, params PieceKind[] army) => new TestCaseData((object)army).SetName($"{{m}}({name})");
