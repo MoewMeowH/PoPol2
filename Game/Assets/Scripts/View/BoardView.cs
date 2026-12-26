@@ -4,39 +4,24 @@ using UnityEngine;
 
 namespace ChessRogue.View
 {
-    /// <summary>판과 말을 만들고, 사건 하나의 연출을 진행 정도에 따라 보여 준다.</summary>
+    /// <summary>판 위에 말을 세우고, 사건 하나의 연출을 진행 정도에 따라 보여 준다.</summary>
     public sealed class BoardView : MonoBehaviour
     {
         [SerializeField] private Camera boardCamera;
         [SerializeField] private UnitView unitPrefab;
-        [SerializeField] private Renderer tilePrefab;
-        [SerializeField] private Material lightTile;
-        [SerializeField] private Material darkTile;
-        [SerializeField] private Material frame;
         [SerializeField] private Material playerMaterial;
         [SerializeField] private Material enemyMaterial;
-        [SerializeField] private Color playerText = Color.blue;
-        [SerializeField] private Color enemyText = Color.red;
-        [SerializeField] private Shader textShader;
-        [SerializeField] private float cameraPitch = 60f;
-        [SerializeField, Tooltip("판의 긴 변 한 칸마다 카메라가 물러나는 거리")] private float cameraDistancePerCell = 2.4f;
-        [SerializeField, Tooltip("판의 긴 변 한 칸마다 카메라가 보는 곳을 판 가운데에서 옮기는 거리. z는 위쪽 현황과 아래 단추 자리")] private Vector3 cameraOffsetPerCell;
-
+        [SerializeField, Tooltip("보통 화면에서의 카메라 세로 화각")] private float fieldOfView = 30f;
+        [SerializeField, Tooltip("화면이 이 비율(가로 ÷ 세로)보다 좁으면 판의 좌우가 잘리지 않게 화각을 넓힌다")] private float narrowAspect = 1.6f;
         [SerializeField, Tooltip("끌 때 말을 드는 높이")] private float dragHeight = 0.6f;
 
         private readonly List<UnitView> _units = new List<UnitView>();
-        private Font _font;
+        private BattleSetup _setup;
 
-        private void Awake()
+        private void LateUpdate()
         {
-            _font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Segoe UI Symbol" }, 96);
-            // 기본 글자 셰이더는 깊이를 보지 않아 뒷줄 글자가 앞 말을 뚫고 보인다.
-            _font.material.shader = textShader;
-        }
-
-        private void OnDestroy()
-        {
-            Destroy(_font);
+            float widen = Mathf.Max(1f, narrowAspect / boardCamera.aspect);
+            boardCamera.fieldOfView = 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad) * widen);
         }
 
         public void Build(BattleSetup setup)
@@ -44,52 +29,32 @@ namespace ChessRogue.View
             foreach (Transform child in transform)
                 Destroy(child.gameObject);
             _units.Clear();
-
-            for (int x = 0; x < setup.Width; x++)
-            {
-                for (int y = 0; y < setup.Height; y++)
-                {
-                    Renderer tile = Instantiate(tilePrefab, transform);
-                    tile.transform.localPosition = new Vector3(x, -0.05f, y);
-                    tile.sharedMaterial = (x + y) % 2 == 0 ? darkTile : lightTile;
-                }
-            }
-
-            var center = new Vector3((setup.Width - 1) * 0.5f, 0f, (setup.Height - 1) * 0.5f);
-            Renderer board = Instantiate(tilePrefab, transform);
-            board.transform.localPosition = center + Vector3.down * 0.3f;
-            board.transform.localScale = new Vector3(setup.Width + 0.6f, 0.4f, setup.Height + 0.6f);
-            board.sharedMaterial = frame;
+            _setup = setup;
 
             foreach (UnitSetup unit in setup.Units)
             {
-                bool isPlayer = unit.Side == Side.Player;
                 UnitView view = Instantiate(unitPrefab, transform);
-                view.Init(isPlayer ? playerMaterial : enemyMaterial, isPlayer ? playerText : enemyText, _font);
-                view.ShowStance(unit.Stance);
+                view.Init(unit.Side, unit.Side == Side.Player ? playerMaterial : enemyMaterial);
                 _units.Add(view);
             }
-
-            Quaternion rotation = Quaternion.Euler(cameraPitch, 0f, 0f);
-            int longSide = Mathf.Max(setup.Width, setup.Height);
-            boardCamera.transform.SetPositionAndRotation(
-                transform.TransformPoint(center + cameraOffsetPerCell * longSide)
-                    - rotation * Vector3.forward * (cameraDistancePerCell * longSide), rotation);
         }
 
         public void Sync(BoardState state)
         {
             for (int i = 0; i < _units.Count; i++)
+            {
                 _units[i].Sync(state.Units[i], Position(state.Units[i].Cell));
+                _units[i].ShowStance(state.AllOut ? Stance.Assault : _setup.Units[i].Stance);
+            }
         }
 
         /// <summary>전투 전 배치를 보인다. 시작하면 킹 보호막을 받을 말에도 방패를 미리 단다.</summary>
         public void ShowDeployment(BattleSetup setup, BattleBoard battleBoard)
         {
+            _setup = setup;
             Sync(new BoardState(setup));
             for (int i = 0; i < _units.Count; i++)
             {
-                _units[i].ShowStance(setup.Units[i].Stance);
                 if (battleBoard.GetsKingShield(battleBoard.Units[i]))
                     _units[i].ShowShield(1f);
             }
@@ -180,6 +145,10 @@ namespace ChessRogue.View
                 case Waited e when e.Reason == WaitReason.Stunned:
                     _units[e.UnitId].Shake(t);
                     _units[e.UnitId].ShowStun(1f - t);
+                    break;
+                case AllOutStarted _:
+                    for (int i = 0; i < _units.Count; i++)
+                        _units[i].ShowStance(Stance.Assault);
                     break;
                 case KingFell e:
                     // 매 프레임 불리므로 foreach로 열거자를 할당하지 않는다.

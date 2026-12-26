@@ -7,38 +7,34 @@ namespace ChessRogue.View
     public sealed class UnitView : MonoBehaviour
     {
         [SerializeField] private Transform standee;
-        [SerializeField] private Renderer[] sideColored;
-        [SerializeField] private TextMesh symbol;
-        [SerializeField] private TextMesh pieceName;
-        [SerializeField, Tooltip("마우스로 집을 그림. 크기 1짜리 상자를 늘린 것")] private Transform card;
-        [SerializeField, Tooltip("위쪽 방패 배지")] private Transform shield;
-        [SerializeField, Tooltip("성향 배지 모양. 돌격 · 수비 · 호위 차례")] private GameObject[] stanceShapes;
-        [SerializeField] private TextMesh stanceLetter;
+        [SerializeField] private StandeeSet standees;
+        [SerializeField, Tooltip("오린 그림. 재질은 앞면 · 판지 차례")] private MeshFilter art;
+        [SerializeField] private Renderer foot;
+        [SerializeField, Tooltip("받침 왼쪽 앞의 표")] private Renderer stanceSign;
+        [SerializeField, Tooltip("받침 오른쪽 앞의 표")] private Renderer moveSign;
+        [SerializeField, Tooltip("돌격 · 수비 · 호위 차례")] private Material[] stanceMaterials;
+        [SerializeField, Tooltip("그림 오른쪽 위의 방패 배지")] private Transform shield;
         [SerializeField, Tooltip("돋보일 때 그림이 커지는 배수")] private float highlightScale = 1.12f;
         [SerializeField] private Transform stunMark;
-        [SerializeField, Tooltip("위쪽 가운데의 잡은 수 배지")] private GameObject captureBadge;
+        [SerializeField, Tooltip("그림 왼쪽 위의 잡은 수 배지")] private GameObject captureBadge;
         [SerializeField] private TextMesh captureCount;
+        [SerializeField, Tooltip("배지 가운데가 그림 옆 끝에서 나가는 거리 · 위 끝에서 내려오는 거리 · 앞으로 나오는 거리")] private Vector3 badgeOffset = new Vector3(0.03f, 0.15f, 0.08f);
+        [SerializeField, Tooltip("좁은 그림에서도 배지가 가운데에서 떨어지는 거리")] private float badgeMinX = 0.23f;
 
         private Quaternion _standeeRest;
         private Vector3 _shieldRest;
         private Vector3 _stunRest;
+        private Side _side;
         private PieceKind? _kind;
         private int? _captures;
 
-        public void Init(Material sideMaterial, Color textColor, Font font)
+        public void Init(Side side, Material footMaterial)
         {
+            _side = side;
+            foot.sharedMaterial = footMaterial;
             _standeeRest = standee.localRotation;
             _shieldRest = shield.localScale;
             _stunRest = stunMark.localScale;
-            foreach (Renderer part in sideColored)
-                part.sharedMaterial = sideMaterial;
-            foreach (TextMesh text in GetComponentsInChildren<TextMesh>(true))
-            {
-                text.font = font;
-                text.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-            }
-            symbol.color = textColor;
-            pieceName.color = textColor;
         }
 
         /// <summary>연출이 남긴 자세를 지우고 판 상태 그대로 세운다.</summary>
@@ -57,9 +53,7 @@ namespace ChessRogue.View
 
         public void ShowStance(Stance stance)
         {
-            for (int i = 0; i < stanceShapes.Length; i++)
-                stanceShapes[i].SetActive(i == (int)stance);
-            stanceLetter.text = PieceLabels.Name(stance).Substring(0, 1);
+            stanceSign.sharedMaterial = stanceMaterials[(int)stance];
         }
 
         public void Highlight(bool on)
@@ -70,9 +64,10 @@ namespace ChessRogue.View
         /// <summary>광선이 그림에 닿는가. distance는 광선이 시작한 곳에서의 거리.</summary>
         public bool Hit(Ray ray, out float distance)
         {
-            var local = new Ray(card.InverseTransformPoint(ray.origin), card.InverseTransformVector(ray.direction));
-            bool hit = new Bounds(Vector3.zero, Vector3.one).IntersectRay(local, out float localDistance);
-            distance = Vector3.Distance(ray.origin, card.TransformPoint(local.GetPoint(localDistance)));
+            Transform shape = art.transform;
+            var local = new Ray(shape.InverseTransformPoint(ray.origin), shape.InverseTransformVector(ray.direction));
+            bool hit = art.sharedMesh.bounds.IntersectRay(local, out float localDistance);
+            distance = Vector3.Distance(ray.origin, shape.TransformPoint(local.GetPoint(localDistance)));
             return hit;
         }
 
@@ -133,8 +128,19 @@ namespace ChessRogue.View
             if (_kind == kind)
                 return;
             _kind = kind;
-            symbol.text = PieceLabels.Symbol(kind);
-            pieceName.text = PieceLabels.Name(kind);
+            StandeeSet.Piece piece = standees.Get(kind);
+            art.sharedMesh = piece.mesh;
+            art.transform.localScale = Vector3.one * piece.height;
+            var artRenderer = art.GetComponent<MeshRenderer>();
+            Material[] materials = artRenderer.sharedMaterials;
+            materials[0] = _side == Side.Player ? piece.player : piece.enemy;
+            artRenderer.sharedMaterials = materials;
+            moveSign.sharedMaterial = piece.moveSign;
+
+            Bounds bounds = piece.mesh.bounds;
+            float y = piece.height - badgeOffset.y;
+            shield.localPosition = new Vector3(Mathf.Max(bounds.max.x * piece.height + badgeOffset.x, badgeMinX), y, -badgeOffset.z);
+            captureBadge.transform.localPosition = new Vector3(Mathf.Min(bounds.min.x * piece.height - badgeOffset.x, -badgeMinX), y, -badgeOffset.z);
         }
     }
 }

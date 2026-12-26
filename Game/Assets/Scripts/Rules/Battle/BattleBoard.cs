@@ -136,6 +136,31 @@ namespace ChessRogue.Rules.Battle
         }
 
         /// <summary>
+        /// unit이 destination으로 옮기면(그 칸의 적은 잡은 것으로 보고) 그 칸을 노리는 적이 있는가.
+        /// 보호막이나 지키는 아군은 따지지 않는다.
+        /// </summary>
+        public bool IsThreatenedAt(BattleUnit unit, Cell destination)
+        {
+            var occupant = this[destination];
+            this[unit.Cell] = null;
+            this[destination] = unit;
+
+            bool isThreatened = false;
+            foreach (var other in _units)
+            {
+                if (other.IsAlive && other.Side != unit.Side && other != occupant && Attacks(other, destination))
+                {
+                    isThreatened = true;
+                    break;
+                }
+            }
+
+            this[destination] = occupant;
+            this[unit.Cell] = unit;
+            return isThreatened;
+        }
+
+        /// <summary>
         /// unit이 start에서 시작해 적 하나를 공격하기까지 필요한 행동 수. 다른 말은 제자리에 있다고 본다.
         /// 폰이 승급하는 길은 승급한 뒤 두 번 더면 닿는다고 친다.
         /// </summary>
