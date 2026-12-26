@@ -128,6 +128,7 @@ namespace ChessRogue.View
             hud.ShowDeployment(
                 $"상대 {Index + 1} / {_encounters.Count} · {encounter.Name}",
                 new BoardState(setup), _firstOrder, BattleSimulator.FirstSide(encounter.Seed), topEnemy);
+            marks.ShowDeployment(_deployedBoard);
             marks.ShowDrop(null);
             CloseMenu();
             RefreshHighlight();
@@ -136,6 +137,7 @@ namespace ChessRogue.View
         private void OnBattleStarted()
         {
             IsDeploying = false;
+            marks.HideDeployment();
             marks.ShowDrop(null);
             CloseMenu();
             RefreshHighlight();
@@ -217,7 +219,7 @@ namespace ChessRogue.View
             board.Highlight(unit);
             hud.HighlightRow(unit);
             if (IsDeploying && unit >= 0)
-                marks.ShowMoves(_deployedBoard, _deployedBoard.GetMoves(_deployedBoard.Units[unit]));
+                marks.ShowMoves(_deployedBoard, _deployedBoard.Units[unit]);
             else
                 marks.ClearMoves();
         }

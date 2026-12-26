@@ -119,6 +119,30 @@ namespace ChessRogue.Rules.Tests.Battle
         }
 
         [Test]
+        public void IsThreatenedAt_LooksAtTheBoardAfterTheMove()
+        {
+            bool IsThreatened(UnitSetup mover, Cell destination, params UnitSetup[] others)
+            {
+                var board = Board(new[] { mover }.Concat(others).ToArray());
+                bool result = board.IsThreatenedAt(board.Units[0], destination);
+                Assert.AreSame(board.Units[0], board[mover.Cell], "물어본 뒤 말이 제자리에 있다");
+                Assert.AreSame(board.Units.Skip(1).FirstOrDefault(u => u.Cell == destination), board[destination], "물어본 뒤 도착 칸이 그대로다");
+                return result;
+            }
+
+            var rook = Player(Rook, 0, 0);
+            var target = new Cell(0, 3);
+            Assert.IsTrue(IsThreatened(rook, target, Enemy(Rook, 7, 3)), "그냥 노림");
+            Assert.IsTrue(IsThreatened(Player(Rook, 3, 3), new Cell(0, 3), Enemy(Rook, 7, 3)), "옮길 말이 길을 막고 있었음");
+            Assert.IsFalse(IsThreatened(rook, target, Enemy(Rook, 7, 3), Player(Pawn, 4, 3)), "아군이 길을 막아 줌");
+            Assert.IsFalse(IsThreatened(rook, target, Enemy(Rook, 7, 4), Player(Rook, 5, 3)), "아무도 안 노림");
+            Assert.IsTrue(IsThreatened(rook, target, Enemy(Rook, 7, 3), Player(Pawn, 1, 2)), "지켜 주는 아군이 있어도 잡힐 수는 있음");
+            Assert.IsFalse(IsThreatened(rook, target, Enemy(Rook, 0, 3)), "그 칸의 적은 잡힌 것으로 봄");
+            Assert.IsTrue(IsThreatened(rook, target, Enemy(Pawn, 0, 3), Enemy(Pawn, 1, 4)), "폰은 대각선 앞을 노림");
+            Assert.IsFalse(IsThreatened(rook, target, Enemy(Pawn, 0, 4)), "폰은 바로 앞을 노리지 않음");
+        }
+
+        [Test]
         public void ActionsToCapture_CountsActionsAroundBlockers()
         {
             var board = Board(Player(Rook, 0, 0), Player(Bishop, 0, 1), Enemy(Pawn, 5, 5), Player(Pawn, 7, 1));

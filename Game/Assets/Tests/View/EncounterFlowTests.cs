@@ -242,13 +242,58 @@ namespace ChessRogue.View.Tests
             for (int i = 0; i < 5; i++)
                 yield return null;
             Assert.That(IsShown("stance-menu"), Is.True);
-            Assert.That(MarkCount(), Is.GreaterThan(0), "메뉴를 연 말은 마우스가 떠나도 이동 칸이 보인다");
+            Assert.That(Marked(MoveMarks), Is.Not.Empty, "메뉴를 연 말은 마우스가 떠나도 이동 칸이 보인다");
 
             Press(empty);
             Release(empty);
             Assert.That(IsShown("stance-menu"), Is.False);
-            Assert.That(MarkCount(), Is.EqualTo(0));
+            Assert.That(Marked(MoveMarks), Is.Empty);
             Assert.That(_ui.Query(className: "order-row--highlighted").ToList(), Is.Empty);
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
+        public IEnumerator 배치_중에_내_진영과_보호막_칸이_보이고_이동_칸은_위험과_잡기를_가른다()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+            yield return new EnterPlayMode();
+            yield return null;
+            Find();
+            _flow.Begin(new[] { Hard });
+            yield return null;
+            var king = new Cell(3, 0);
+            var rook = new Cell(4, 0);
+            Assert.That((_flow.Deployment.Army[0].Cell, _flow.Deployment.Army[1].Cell), Is.EqualTo((king, rook)));
+
+            Bounds home = Object.FindAnyObjectByType<BoardMarks>().transform.Find("Home").GetComponent<Renderer>().bounds;
+            for (int x = -1; x <= 8; x++)
+            {
+                for (int y = -1; y <= 8; y++)
+                {
+                    var cell = new Cell(x, y);
+                    Vector3 position = BoardView.Position(cell);
+                    position.y = home.center.y;
+                    Assert.That(home.Contains(position), Is.EqualTo(Deployment.IsMyZone(cell)), cell.ToString());
+                }
+            }
+            Assert.That(Marked("MarkKingShield"), Is.EquivalentTo(Cells((2, 0), (3, 0), (4, 0), (2, 1), (3, 1), (4, 1))));
+
+            // 퀸은 (0,7)에서 맨 윗줄과 (7,0)까지의 대각선을 노린다.
+            Press(rook);
+            Release(rook);
+            Assert.That(Marked("MarkTurn"), Is.EqualTo(new[] { rook }));
+            Assert.That(Marked("MarkDanger"), Is.EquivalentTo(Cells((4, 3), (4, 7), (7, 0))));
+            Assert.That(Marked("MarkMove"), Is.EquivalentTo(Cells((4, 1), (4, 2), (4, 4), (4, 5), (4, 6), (5, 0), (6, 0))));
+            Assert.That(Marked("MarkCapture"), Is.Empty);
+
+            // 퀸과 같은 줄에 서면 가는 길은 위험해도 퀸을 잡은 칸은 안전하다.
+            var corner = new Cell(0, 0);
+            Drag(rook, corner);
+            Press(corner);
+            Release(corner);
+            Assert.That(Marked("MarkCapture"), Is.EqualTo(Cells((0, 7))));
+            Assert.That(Marked("MarkDanger"), Is.EquivalentTo(Cells((0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6))));
+            Assert.That(Marked("MarkMove"), Is.EquivalentTo(Cells((1, 0), (2, 0))));
             yield return new ExitPlayMode();
         }
 
@@ -266,12 +311,13 @@ namespace ChessRogue.View.Tests
 
             Press(rook);
             Hover(new Cell(6, 0));
+            Assert.That(Marked("MarkDrop"), Is.EqualTo(new[] { new Cell(6, 0) }));
             Click("start");
             Hover(new Cell(7, 0));
             Release(new Cell(7, 0));
 
             Assert.That(Describe(_flow.Deployment), Is.EqualTo(placed));
-            Assert.That(MarkCount(), Is.EqualTo(0), "놓을 칸 표시가 남지 않는다");
+            Assert.That(MarkCount(), Is.EqualTo(0), "놓을 칸도 내 진영도 남지 않는다");
             yield return new ExitPlayMode();
         }
 
@@ -458,6 +504,16 @@ namespace ChessRogue.View.Tests
 
         private static int MarkCount() =>
             Object.FindAnyObjectByType<BoardMarks>().transform.Cast<Transform>().Count(mark => mark.gameObject.activeSelf);
+
+        // 고른 말의 칸과 그 말이 갈 수 있는 칸.
+        private static readonly string[] MoveMarks = { "MarkTurn", "MarkMove", "MarkCapture", "MarkDanger" };
+
+        private static Cell[] Marked(params string[] materials) =>
+            Object.FindAnyObjectByType<BoardMarks>().GetComponentsInChildren<Renderer>()
+                .Where(mark => materials.Contains(mark.sharedMaterial.name))
+                .Select(mark => BoardView.CellAt(mark.transform.localPosition)).ToArray();
+
+        private static Cell[] Cells(params (int x, int y)[] cells) => cells.Select(cell => new Cell(cell.x, cell.y)).ToArray();
 
         private static Vector3[] ShownPositions() =>
             Object.FindObjectsByType<UnitView>(FindObjectsSortMode.None).Select(view => view.transform.localPosition).ToArray();

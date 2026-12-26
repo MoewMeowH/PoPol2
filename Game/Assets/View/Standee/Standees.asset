@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da08c7bafcb4c1d4a9cf9d0778926130, type: 3}
+  m_Name: Standees
+  m_EditorClassIdentifier: ChessRogue.View::ChessRogue.View.StandeeSet
+  pieces:
+  - kind: 0
+    height: 0.83
+    mesh: {fileID: 4300000, guid: 744753ff46ab6824b9e94dc320fae1c8, type: 2}
+    player: {fileID: 2100000, guid: 7cd97c194c267fa49a352f278dbabcdf, type: 2}
+    enemy: {fileID: 2100000, guid: 64de81e4b22160b498b424f809df0145, type: 2}
+    moveSign: {fileID: 2100000, guid: b9f528dc2f6fb7d49b2e6258162c3856, type: 2}
+  - kind: 1
+    height: 0.97
+    mesh: {fileID: 4300000, guid: a92cd892cf876f24885c801f19095597, type: 2}
+    player: {fileID: 2100000, guid: b0261c2350f6d5f4f847aaab583fc284, type: 2}
+    enemy: {fileID: 2100000, guid: d1bea209892894b448d51c9843261d51, type: 2}
+    moveSign: {fileID: 2100000, guid: e2edf41cf378ac74cb8b502cb63e06de, type: 2}
+  - kind: 2
+    height: 1.01
+    mesh: {fileID: 4300000, guid: 39899d81e31487e40aac0ea41f6f6659, type: 2}
+    player: {fileID: 2100000, guid: b6eb3b4f68949214dbef2e695ea8b22c, type: 2}
+    enemy: {fileID: 2100000, guid: 95d4315883bb8c245832bc37eb75b28a, type: 2}
+    moveSign: {fileID: 2100000, guid: cd9cfe8c5985d5940bf390648a9e7b4e, type: 2}
+  - kind: 3
+    height: 0.97
+    mesh: {fileID: 4300000, guid: 8c4cb14ccb0cd4c46895eed6f150fb31, type: 2}
+    player: {fileID: 2100000, guid: f585507fbbc8062438898ef027053681, type: 2}
+    enemy: {fileID: 2100000, guid: 4f27f5f4a83ff8c48a642bf5347fd054, type: 2}
+    moveSign: {fileID: 2100000, guid: befc695a9a578da49907dab69a704113, type: 2}
+  - kind: 4
+    height: 1.15
+    mesh: {fileID: 4300000, guid: f415c5a4b9e499043b0c6b312691a030, type: 2}
+    player: {fileID: 2100000, guid: 3d3f6a12ed8c4594ea42da848a929c22, type: 2}
+    enemy: {fileID: 2100000, guid: 220332537aac3b54a9145fa102752085, type: 2}
+    moveSign: {fileID: 2100000, guid: 6a3008d4f21f34840a211bad833b2284, type: 2}
+  - kind: 5
+    height: 1.15
+    mesh: {fileID: 4300000, guid: 86c697e52e25fef4492ebe72fca8c77f, type: 2}
+    player: {fileID: 2100000, guid: a948df0e1e6aa9040a19128f8a9347a6, type: 2}
+    enemy: {fileID: 2100000, guid: 32db2b7d0e447614690f5270018bd3ed, type: 2}
+    moveSign: {fileID: 2100000, guid: 58d94787ab72ab04ba823fa31ce5426d, type: 2}

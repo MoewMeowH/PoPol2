@@ -79,6 +79,40 @@ namespace ChessRogue.View.Tests
             yield return new ExitPlayMode();
         }
 
+        [UnityTest]
+        public IEnumerator 모두_돌격이_되면_성향_표가_돌격으로_바뀌고_다시_보면_돌아온다()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+            yield return new EnterPlayMode();
+
+            var player = Object.FindAnyObjectByType<BattlePlayer>();
+            Time.captureDeltaTime = 0.05f;
+            var end = new BattleEnded(null, EndReason.Judged, 30);
+            player.Play(new BattleResult(new BattleSetup(8, 8, new[]
+            {
+                new UnitSetup(Side.Player, PieceKind.King, Stance.Guard, new Cell(0, 0)),
+                new UnitSetup(Side.Player, PieceKind.Rook, Stance.Escort, new Cell(1, 0)),
+                new UnitSetup(Side.Enemy, PieceKind.Rook, Stance.Assault, new Cell(7, 7)),
+                new UnitSetup(Side.Enemy, PieceKind.King, Stance.Guard, new Cell(6, 7)),
+            }, seed: 1), new BattleEvent[] { new AllOutStarted(), end }, end));
+            // 앞서 있던 말은 프레임 끝에 사라진다.
+            yield return null;
+            string[] chosen = { "0 StanceGuard", "1 StanceEscort", "6 StanceGuard", "7 StanceAssault" };
+            string[] allOut = { "0 StanceAssault", "1 StanceAssault", "6 StanceAssault", "7 StanceAssault" };
+
+            for (int frame = 0; frame < 1000 && !player.State.AllOut; frame++)
+                yield return null;
+            yield return null;
+            Assert.That(player.IsPlaying, Is.True);
+            Assert.That(StanceSigns(), Is.EqualTo(allOut), "바뀌는 순간");
+            player.Skip();
+            Assert.That(StanceSigns(), Is.EqualTo(allOut), "끝난 판");
+            player.Replay();
+            Assert.That(player.State.AllOut, Is.False);
+            Assert.That(StanceSigns(), Is.EqualTo(chosen), "다시 보기");
+            yield return new ExitPlayMode();
+        }
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
@@ -87,6 +121,11 @@ namespace ChessRogue.View.Tests
                 yield return new ExitPlayMode();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
         }
+
+        private static string[] StanceSigns() => Object.FindObjectsByType<UnitView>(FindObjectsSortMode.None)
+            .OrderBy(view => view.transform.localPosition.x)
+            .Select(view => $"{BoardView.CellAt(view.transform.localPosition).X} {view.transform.Find("StanceSign").GetComponent<Renderer>().sharedMaterial.name}")
+            .ToArray();
 
         private static void AssertSame(BoardState actual, BoardState expected, BattleResult battle, string at)
         {
